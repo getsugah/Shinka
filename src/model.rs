@@ -308,11 +308,80 @@ pub fn inspect(path: &Path, hash: bool) -> Result<Value> {
             json!(format!("{:x}", combined.finalize()))
         };
     }
+    out["mtp"] = json!(inventory.names.iter().any(|n| n.contains(".nextn.")));
     Ok(out)
+}
+
+/// Quantization written in the file name, else the one declared by the file.
+pub fn quantization(path: &Path, file_type: Option<u64>) -> Option<String> {
+    let stem = path.file_stem()?.to_str()?;
+    let words: Vec<_> = stem.split(['-', '.']).collect();
+    let known = |w: &str| {
+        let w = w.to_ascii_uppercase();
+        matches!(w.as_str(), "F16" | "BF16" | "F32" | "MXFP4")
+            || ["IQ", "TQ", "Q"].iter().any(|p| {
+                w.strip_prefix(p)
+                    .is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()))
+            })
+    };
+    if let Some(i) = words.iter().rposition(|w| known(w)) {
+        let dynamic = i > 0 && words[i - 1].eq_ignore_ascii_case("UD");
+        return Some(format!("{}{}", if dynamic { "UD-" } else { "" }, words[i]));
+    }
+    Some(
+        match file_type? {
+            0 => "F32",
+            1 => "F16",
+            2 => "Q4_0",
+            3 => "Q4_1",
+            7 => "Q8_0",
+            8 => "Q5_0",
+            9 => "Q5_1",
+            10 => "Q2_K",
+            11 => "Q3_K_S",
+            12 => "Q3_K_M",
+            13 => "Q3_K_L",
+            14 => "Q4_K_S",
+            15 => "Q4_K_M",
+            16 => "Q5_K_S",
+            17 => "Q5_K_M",
+            18 => "Q6_K",
+            19 => "IQ2_XXS",
+            20 => "IQ2_XS",
+            21 => "Q2_K_S",
+            22 => "IQ3_XS",
+            23 => "IQ3_XXS",
+            24 => "IQ1_S",
+            25 => "IQ4_NL",
+            26 => "IQ3_S",
+            27 => "IQ3_M",
+            28 => "IQ2_S",
+            29 => "IQ2_M",
+            30 => "IQ4_XS",
+            31 => "IQ1_M",
+            32 => "BF16",
+            36 => "TQ1_0",
+            37 => "TQ2_0",
+            38 => "MXFP4",
+            _ => return None,
+        }
+        .into(),
+    )
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn names_the_quantization() {
+        let q = |name: &str, kind| quantization(Path::new(name), kind);
+        assert_eq!(
+            q("Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf", Some(23)).unwrap(),
+            "UD-IQ3_XXS"
+        );
+        assert_eq!(q("gpt-oss-20b-mxfp4.gguf", None).unwrap(), "mxfp4");
+        assert_eq!(q("Qwen3.8-27B.gguf", Some(15)).unwrap(), "Q4_K_M");
+        assert!(q("stories.gguf", None).is_none());
+    }
     #[test]
     fn scalar_sizes() {
         assert_eq!(width(6).unwrap(), 4);

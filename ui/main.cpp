@@ -19,6 +19,7 @@
 #include <QQuickTextDocument>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QThread>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -228,6 +229,7 @@ public:
         }
       }
   }
+  Q_INVOKABLE int threads() { return QThread::idealThreadCount(); }
   Q_INVOKABLE QString localPath(QUrl url) { return url.toLocalFile(); }
   Q_INVOKABLE void execute(QString name, QStringList args) {
     if (task.state() != QProcess::NotRunning) {
@@ -243,12 +245,13 @@ public:
       task.terminate();
   }
   // profile 0 : celui déjà actif.
-  Q_INVOKABLE void host(bool start, int port, int profile, int context) {
+  Q_INVOKABLE void host(bool start, int port, int profile, int context, QStringList extra = {}) {
     QStringList args{"serve", "--port", QString::number(port)};
     if (profile > 0)
       args << "--profile" << QString::number(profile) << "--activate";
     if (context > 0)
       args << "--context" << QString::number(context);
+    args << extra;
     if (start && server.state() == QProcess::NotRunning)
       server.start(cli(), args);
     else if (!start && ownsServer)

@@ -32,6 +32,8 @@ Window {
     property var afterStop: null
     property string serverLog: ""
     property int context: 0
+    property string applied: ""         // réglages du moteur en service
+    property var liveSplit: null
 
     // Serveur distant facultatif (page Avancé).
     property bool remote: false
@@ -45,6 +47,37 @@ Window {
     property int style: Number(bridge.setting("Chat/style", "1"))
     property bool panel: bridge.setting("Chat/panneau", "1") === "1"
     property var contexts: JSON.parse(bridge.setting("Chat/contextes", "{}"))
+    property bool compacting: bridge.setting("Chat/compactage", "1") === "1"
+    onCompactingChanged: bridge.setSetting("Chat/compactage", compacting ? "1" : "0")
+    // Réglages du moteur changés à la main, par modèle ; absents : valeurs d'origine.
+    property var engines: JSON.parse(bridge.setting("Chat/moteur", "{}"))
+    function engineOf(path) { return engines[path] || {} }
+    function setEngine(path, key, value) {
+        const all = Object.assign({}, engines), own = Object.assign({}, all[path])
+        if (value === undefined) delete own[key]
+        else own[key] = value
+        all[path] = own
+        engines = all
+        bridge.setSetting("Chat/moteur", JSON.stringify(all))
+    }
+    function resetEngine(path, keys) { for (const k of keys || Object.keys(engineOf(path))) setEngine(path, k, undefined) }
+    function modelOf(path) { return models.find(m => m.path === path) || null }
+    // Arguments de serve : seulement ce que le modèle et son réglage permettent.
+    function engineArgs(p) {
+        const e = engineOf(p.model), w = p.winner.parameters, m = modelOf(p.model), out = []
+        const card = w.device !== "cpu"
+        const add = (flag, v) => { if (v !== undefined) out.push(flag, String(v)) }
+        add("--batch", e.batch); add("--ubatch", e.ubatch); add("--threads", e.threads)
+        add("--prompt-cache", e.promptCache)
+        if (e.flash !== "off") add("--kv-type", e.kvType)
+        if (e.draft === "ngram") add("--draft", "ngram")
+        else if (e.draft !== undefined && m && m.mtp) { add("--draft", "mtp"); add("--draft-tokens", e.draft) }
+        if (!card) return out
+        add("--kv-place", e.kvPlace); add("--flash", e.flash)
+        add("--gpu-layers", e.layers); add("--cpu-experts", e.experts)
+        if ((e.layers ?? w.gpu_layers) > 0 && (e.experts ?? w.cpu_expert_prefix ?? 0) > 0) add("--expert-cache", e.expertCache)
+        return out
+    }
     onThinkingChanged: bridge.setSetting("Chat/reflexion", String(thinking))
     onStyleChanged: bridge.setSetting("Chat/style", String(style))
     onPanelChanged: bridge.setSetting("Chat/panneau", panel ? "1" : "0")
@@ -112,8 +145,9 @@ Window {
         page = 1
         if (!p) { askTune(path); return }
         remote = false
-        if (serving && active === p.id && context === n) return
-        whenStopped(() => { error = ""; serverLog = ""; active = p.id; bridge.host(true, 8787, p.id, n) })
+        const engine = engineArgs(p), mark = engine.join(" ")
+        if (serving && active === p.id && context === n && applied === mark) return
+        whenStopped(() => { error = ""; serverLog = ""; active = p.id; applied = mark; bridge.host(true, 8787, p.id, n, engine) })
     }
     // Profil le plus récent d'un modèle.
     function profileOf(path) { return profiles.find(p => p.model === path) || null }
@@ -183,15 +217,18 @@ Window {
             else if (action === "catalog") win.catalogue = v
             else if (action === "details") { win.details = v; win.page = 2 }
             else {
+                // La nouvelle répartition remplace celle choisie à la main.
+                if (action === "optimize") win.resetEngine(about, ["layers", "experts", "threads", "kvPlace", "expertCache"])
                 if (action === "optimize" && (win.active === 0 || !win.current || win.current.model === about)) win.active = v.id
                 win.refresh()
             }
         }
         function onHosting(running, error) {
+            const loading = win.serving && !win.ready && !win.afterStop
             win.serving = running
-            win.ready = false
+            win.ready = false; win.liveSplit = null
             if (running) return
-            if (error) win.error = error
+            if (error) win.error = loading && win.applied ? "Le modèle n'a pas démarré avec ces réglages du moteur. Allégez-les ou revenez aux valeurs d'origine. (" + error + ")" : error
             const next = win.afterStop
             win.afterStop = null
             if (next) next()
@@ -199,7 +236,7 @@ Window {
         function onServerLog(info) { win.serverLog = info }
         function onReply(endpoint, ok, data) {
             if (endpoint !== "/api/status" || !ok || win.afterStop) return
-            try { const v = JSON.parse(data); win.ready = v.ready; win.context = v.context } catch (e) { }
+            try { const v = JSON.parse(data); win.ready = v.ready; win.context = v.context; win.liveSplit = v.split || null } catch (e) { }
         }
     }
 

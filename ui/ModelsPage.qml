@@ -113,7 +113,7 @@ QQ.ScrollView {
                     S.Caption {
                         visible: !own.working; Layout.fillWidth: true; textFormat: Text.PlainText
                         text: !own.modelData.available ? "Fichier introuvable"
-                            : root.app.size(own.modelData.bytes) + " · " + (own.profile ? root.app.speed(own.profile.winner.short_decode_tps)
+                            : (own.modelData.quantization ? own.modelData.quantization + " · " : "") + root.app.size(own.modelData.bytes) + " · " + (own.profile ? root.app.speed(own.profile.winner.short_decode_tps)
                               + " · " + root.app.place(own.profile) + " · contexte " + Math.round(own.profile.context / 102.4) / 10 + "k" : "À régler avant la première utilisation")
                     }
                     Progress { visible: own.working; Layout.fillWidth: true }

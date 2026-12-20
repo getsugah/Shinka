@@ -18,7 +18,9 @@ Rectangle {
     onWatchingChanged: if (!watching) live = {}
     Timer { interval: 2000; repeat: true; triggeredOnStart: true; running: root.watching; onTriggered: root.live = bridge.resources() }
     // Part des couches du modèle, en poids, calculée par la carte.
-    readonly property var split: profile && profile.split ? profile.split : null
+    readonly property var split: app.liveSplit || (profile && profile.split ? profile.split : null)
+    readonly property bool local: !!profile && !app.remote
+    readonly property var model: profile ? app.modelOf(profile.model) : null
     readonly property int share: split ? Math.round(split.card_share * 100) : 0
 
     component Section: S.Label { Layout.topMargin: 10; font.weight: Font.DemiBold }
@@ -29,6 +31,17 @@ Rectangle {
         ColumnLayout {
             width: parent.width; spacing: 8
             S.Title { text: "Réglages" }
+
+            Section { visible: root.local && !!root.model; text: "Modèle" }
+            ColumnLayout {
+                visible: root.local && !!root.model
+                Layout.fillWidth: true; spacing: 8
+                Fact { visible: !!root.model && !!root.model.quantization; label: "Quantification"; value: root.model ? root.model.quantization || "" : "" }
+                Fact { label: "Taille"; value: root.model ? root.app.size(root.model.bytes) : "" }
+                Fact { visible: !!root.model && !!root.model.layers; label: "Couches"; value: root.model ? String(root.model.layers || "") : "" }
+                Fact { visible: !!root.model && root.model.experts > 0; label: "Experts"; value: root.model ? root.model.experts + ", " + root.model.experts_used + (root.model.experts_used > 1 ? " actifs" : " actif") : "" }
+                Fact { label: "MTP"; value: root.model && root.model.mtp ? "Compatible" : "Non compatible" }
+            }
 
             Section { visible: !!root.profile && !root.app.remote; text: "Contexte" }
             ContextPicker {
@@ -68,6 +81,19 @@ Rectangle {
                 onActivated: i => { root.app.style = i; currentIndex = Qt.binding(() => root.app.style) }
             }
 
+            Section { text: "Discussion" }
+            RowLayout {
+                Layout.fillWidth: true
+                S.Caption { text: "Compacter si besoin" }
+                Item { Layout.fillWidth: true }
+                S.Switch { name: "Compacter la discussion quand la place manque"; checked: root.app.compacting; onToggled: on => root.app.compacting = on }
+            }
+            S.Caption {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone
+                text: root.app.compacting ? "Le début devient un résumé quand la place manque." : "Le début est oublié quand la place manque."
+            }
+            S.Button { Layout.fillWidth: true; text: "Compacter maintenant"; enabled: root.chat.compactable; onClicked: root.chat.compact("") }
+
             Section { text: "Vitesse" }
             Fact { visible: root.chat.speed > 0; label: "Dernière réponse"; value: Math.round(root.chat.speed) + " tokens/s" }
             Fact { visible: root.chat.reading > 0; label: "Lecture"; value: Math.round(root.chat.reading) + " tokens/s" }
@@ -97,6 +123,7 @@ Rectangle {
                 }
             }
             Fact { visible: !!root.profile && !root.app.remote; label: "Contexte réglé"; value: root.profile ? root.profile.context / 1024 + "k" : "" }
+            EngineSettings { visible: root.local; Layout.fillWidth: true; app: root.app; chat: root.chat; profile: root.profile; model: root.model }
             S.Button {
                 visible: !!root.profile && !root.app.remote
                 Layout.fillWidth: true; Layout.topMargin: 4

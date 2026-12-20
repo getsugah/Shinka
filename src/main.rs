@@ -10,6 +10,7 @@ mod placement;
 mod profile;
 mod server;
 mod storage;
+mod tuning;
 use clap::{Parser, Subcommand};
 use serde_json::{json, Value};
 use std::path::PathBuf;

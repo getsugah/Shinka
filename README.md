@@ -1,6 +1,6 @@
 # Shinka — 進化
 
-Version 0.12.1 expérimentale. Catalogue de modèles, réglage automatique, discussion, CLI, serveur de texte et interface Qt 6 avec Sora UI.
+Version 0.13.0 expérimentale. Catalogue de modèles, réglage automatique, discussion, CLI, serveur de texte et interface Qt 6 avec Sora UI.
 
 ## Installation depuis le dépôt Sora
 

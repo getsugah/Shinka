@@ -185,6 +185,18 @@ pub fn registered(engine: &Llama) -> Result<Value> {
         row["available"] = json!(path.is_file());
         row["downloaded"] = json!(path.starts_with(&root));
         row["fit"] = json!(host.fit(row["bytes"].as_u64().unwrap_or(0)));
+        // Read from the file: entries registered by older versions lack these facts.
+        let info = crate::model::inspect(&path, false).unwrap_or_default();
+        let fields = &info["metadata"];
+        let arch = fields["general.architecture"].as_str().unwrap_or_default();
+        row["quantization"] = json!(crate::model::quantization(
+            &path,
+            fields["general.file_type"].as_u64()
+        ));
+        row["mtp"] = json!(info["mtp"] == true);
+        row["layers"] = fields[format!("{arch}.block_count")].clone();
+        row["experts"] = fields[format!("{arch}.expert_count")].clone();
+        row["experts_used"] = fields[format!("{arch}.expert_used_count")].clone();
     }
     Ok(rows)
 }

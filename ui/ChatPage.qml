@@ -57,6 +57,7 @@ RowLayout {
         if (!list.length) return
         const model = app.remote ? app.remoteAddress : app.current ? app.nameOf(app.current.model) : ""
         const id = bridge.saveDiscussion(current, title, model, JSON.stringify(list))
+        count()
         if (id) current = id
         else notice = "Discussion non enregistrée : écriture impossible."
         refresh()
@@ -73,7 +74,50 @@ RowLayout {
     function keepStats(i) {
         if (i >= 0 && talk.get(i).role === "assistant" && tokens > 0) talk.setProperty(i, "extra", JSON.stringify({ tps: speed, tokens: tokens, used: used }))
     }
+    // Remplace le début de la discussion par un résumé écrit par le modèle.
+    // next : message à envoyer ensuite, vide si le compactage est demandé à la main.
+    property bool compacting: false
+    property string waiting: ""
+    readonly property bool compactable: usable && !answering && fresh > 1
+    property int fresh: 0           // messages depuis le dernier résumé
+    function count() {
+        let n = 0
+        for (let i = talk.count - 1; i >= 0 && talk.get(i).role !== "summary"; i--) if (talk.get(i).role !== "action") n++
+        fresh = n
+    }
+    function pending() {            // caractères à relire à chaque message
+        let n = 0
+        for (let i = talk.count - 1; i >= 0; i--) {
+            const m = talk.get(i)
+            if (m.role !== "action") n += m.text.length
+            if (m.role === "summary") break
+        }
+        return n
+    }
+    function compact(next) {
+        const list = history()
+        if (answering || !usable || list.length < 2) return false
+        const order = "Résume toute la discussion ci-dessus pour pouvoir la continuer sans la relire : demandes de l'utilisateur, décisions, faits, chiffres, noms et adresses utiles, questions en suspens. Sois précis et court. Écris seulement le résumé, dans la langue de la discussion."
+        if (list[list.length - 1].role === "user") list[list.length - 1].content += "\n\n" + order
+        else list.push({ role: "user", content: order })
+        notice = ""; waiting = next; compacting = true; answering = true; view.follow = true
+        add("summary", ""); tokens = 0
+        bridge.chat(app.address, app.token, JSON.stringify(list), Math.max(256, Math.min(1500, Math.floor(app.context / 4))), false, { reasoning_effort: "none", temperature: 0.2 })
+        return true
+    }
+    function compacted(ok, why) {
+        const i = talk.count - 1, next = waiting
+        const good = ok && talk.get(i).text.trim() !== ""
+        compacting = false; answering = false; waiting = ""
+        if (good) { talk.setProperty(i, "text", talk.get(i).text.trim()); talk.setProperty(i, "thought", ""); used = tokens }
+        else { talk.remove(i); notice = why || "La discussion n'a pas pu être compactée." }
+        save()
+        if (!next) return
+        input.text = next
+        if (good) send(true)
+    }
     function finish(why) {
+        if (compacting) { compacted(false, why || "Compactage interrompu."); return }
         bridge.stopTool()
         answering = false; queue = []; call = null; request = null; wire = []
         const i = talk.count - 1
@@ -84,7 +128,7 @@ RowLayout {
     }
     function clear() {
         leave()
-        talk.clear(); current = ""; title = ""; found = -1; used = 0
+        talk.clear(); current = ""; title = ""; found = -1; used = 0; fresh = 0
         bridge.resetTools(false); setFolder("", 0)
         input.forceActiveFocus()
     }
@@ -107,6 +151,7 @@ RowLayout {
             if (about.file) read = true
         }
         if (read) bridge.resetRead()
+        count()
         setFolder(d.folder || "", d.access || 0)
         if (match >= 0) Qt.callLater(() => { view.forceLayout(); view.positionViewAtIndex(match, ListView.Center) })
         input.forceActiveFocus()
@@ -125,6 +170,12 @@ RowLayout {
         for (let i = talk.count - 1; i >= 0; i--) {
             const m = talk.get(i)
             if (!m.text || m.role === "action") continue
+            if (m.role === "summary") {
+                const text = "Résumé de la discussion jusqu'ici :\n" + m.text
+                if (list.length && list[0].role === "user") list[0].content = text + "\n\n" + list[0].content
+                else list.unshift({ role: "user", content: text })
+                break
+            }
             room -= m.text.length
             if (room < 0 && list.length) break
             if (list.length && list[0].role === m.role) list[0].content = m.text + "\n\n" + list[0].content
@@ -133,9 +184,11 @@ RowLayout {
         while (list.length > 1 && list[0].role !== "user") list.shift()
         return list
     }
-    function send() {
+    function send(compactedNow) {
         const text = input.text.trim()
         if (!text || answering || !usable) return
+        // Juste avant que history() n'ait à écarter des messages.
+        if (!compactedNow && app.compacting && pending() + text.length > app.context * 5 / 4 && compact(text)) { input.clear(); return }
         notice = ""; found = -1
         if (!title) title = text.replace(/\s+/g, " ").slice(0, 80)
         add("user", text)
@@ -212,6 +265,7 @@ RowLayout {
         }
         function onChatDone(ok, reason) {
             if (!root.answering) return
+            if (root.compacting) { root.compacted(ok, ok ? "" : reason); input.forceActiveFocus(); return }
             root.finish(!ok ? reason : reason === "length" ? "Réponse coupée : longueur maximale atteinte." : "")
             input.forceActiveFocus()
         }
@@ -357,7 +411,7 @@ RowLayout {
             readonly property real room: Math.min(root.column, width)
             readonly property real margin: (width - room) / 2
             readonly property var stats: role === "assistant" && extra ? JSON.parse(extra) : ({})
-            implicitHeight: role === "action" ? did.implicitHeight : bubble.height
+            implicitHeight: role === "action" ? did.implicitHeight : role === "summary" ? digest.implicitHeight : bubble.height
             // Ce que le modèle a fait : fichier, recherche ou page.
             RowLayout {
                 id: did
@@ -383,9 +437,32 @@ RowLayout {
                     }
                 }
             }
+            // Début de la discussion compacté : le modèle ne relit que ce résumé.
+            ColumnLayout {
+                id: digest
+                property bool open: false
+                visible: line.role === "summary"
+                x: line.margin; width: line.room; spacing: 8
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 10
+                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: S.Theme.line }
+                    S.Caption {
+                        readonly property bool busy: root.compacting && line.index === talk.count - 1
+                        text: busy ? "Compactage…" : digest.open ? "Masquer le résumé" : "Discussion compactée · Voir le résumé"
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: digest.open = !digest.open }
+                    }
+                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: S.Theme.line }
+                }
+                S.Caption {
+                    visible: digest.open
+                    Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16
+                    text: line.text; textFormat: Text.PlainText; wrapMode: Text.Wrap; elide: Text.ElideNone
+                }
+            }
             Rectangle {
                 id: bubble
-                visible: line.role !== "action"
+                visible: line.role !== "action" && line.role !== "summary"
                 x: line.mine ? line.margin + line.room - width : line.margin
                 width: line.mine ? Math.min(line.room * 0.75, Math.ceil(body.implicitWidth) + 34) : line.room
                 height: column.implicitHeight + (line.mine ? 20 : 4)

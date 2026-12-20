@@ -48,6 +48,8 @@ pub struct Options {
     /// Contexte plus court que celui du réglage
     #[arg(long,value_parser=clap::value_parser!(u32).range(256..))]
     context: Option<u32>,
+    #[command(flatten)]
+    tuning: crate::tuning::Tuning,
     #[arg(long)]
     token_file: Option<PathBuf>,
     #[arg(long, requires = "tls_key")]
@@ -62,6 +64,8 @@ struct Api {
     profile: i64,
     context: u32,
     params: Value,
+    tuning: Value,
+    split: Option<Value>,
 }
 type Http<T> = std::result::Result<T, StatusCode>;
 async fn authorize(
@@ -241,7 +245,9 @@ async fn status(State(api): State<Api>) -> Json<Value> {
     let ready = relay(&api, "/health", None)
         .await
         .is_ok_and(|r| r.status().is_success());
-    Json(json!({"ready":ready,"profile":api.profile,"context":api.context,"parameters":api.params}))
+    Json(
+        json!({"ready":ready,"profile":api.profile,"context":api.context,"parameters":api.params,"tuning":api.tuning,"split":api.split}),
+    )
 }
 fn view(mut list: Value) -> Json<Value> {
     if let Some(rows) = list.as_array_mut() {
@@ -315,6 +321,7 @@ pub fn serve(engine: Llama, o: Options) -> Result<Value> {
         }
         loaded.context = n;
     }
+    o.tuning.apply(&mut loaded.candidate, &loaded.model)?;
     if o.activate {
         loaded.activate()?;
     }
@@ -329,7 +336,9 @@ pub fn serve(engine: Llama, o: Options) -> Result<Value> {
         key,
         profile: loaded.id,
         context: loaded.context,
+        split: crate::placement::split(&loaded.model, &c.json()),
         params: c.json(),
+        tuning: o.tuning.json(),
     };
     let mut cmd = Command::new(engine.0.with_file_name("llama-server"));
     for (name, _) in std::env::vars_os() {
@@ -359,11 +368,8 @@ pub fn serve(engine: Llama, o: Options) -> Result<Value> {
             "on",
             "--lazy-mode",
             "on",
-            "--cache-type-k",
-            "f16",
-            "--cache-type-v",
-            "f16",
         ])
+        .args(o.tuning.args())
         .arg("--device")
         .arg(if c.device == "cpu" { "none" } else { &c.device })
         .arg("--threads")

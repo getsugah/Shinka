@@ -54,3 +54,19 @@ for scheme in http https;do
  stop_server
  echo "$scheme OK"
 done
+# Réglages du moteur : acceptés par llama-server, et un réglage impossible est refusé avant le chargement.
+"$cli" serve --port 18789 --batch 256 --ubatch 512 --kv-type f16 --kv-place memory --prompt-cache 64 --draft ngram --threads 2 >"$dir/tuning.log" 2>&1 & pid=$!
+for i in {1..100};do
+ kill -0 "$pid" || { tail "$dir/tuning.log";exit 1; }
+ if curl -fs http://127.0.0.1:18789/health >/dev/null;then break;fi
+ sleep .1
+done
+curl -fsS http://127.0.0.1:18789/api/status|jq -e '.ready and .tuning.kv_type=="f16" and .tuning.draft=="ngram" and .parameters.threads==2 and .parameters.kv=="f16_cpu" and .split.card_share==0'
+curl -fsS http://127.0.0.1:18789/v1/completions -H 'Content-Type: application/json' -d '{"prompt":"Once","max_tokens":10}' |jq -e '.choices[0].text|length>0'
+stop_server
+if "$cli" serve --port 18789 --draft mtp >"$dir/out" 2>&1;then exit 1;fi
+grep -q 'MTP' "$dir/out"
+if "$cli" serve --port 18789 --kv-type q8_0 --flash off >"$dir/out" 2>&1;then exit 1;fi
+grep -q 'Flash Attention' "$dir/out"
+"$cli" models list |jq -e '.[0].mtp==false and (.[0].layers>0)'
+echo 'réglages OK'

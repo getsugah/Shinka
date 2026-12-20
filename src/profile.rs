@@ -14,6 +14,7 @@ pub struct Loaded {
     pub context: u32,
     pub candidate: Candidate,
     pub probe: Value,
+    pub model: Value,
 }
 impl Loaded {
     pub fn load(engine: &Llama, id: Option<i64>) -> Result<Self> {
@@ -74,6 +75,7 @@ impl Loaded {
             context: serde_json::from_value(config["context"].clone())?,
             candidate,
             probe,
+            model: current,
         })
     }
     pub fn activate(&self) -> Result<Value> {
