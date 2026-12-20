@@ -150,7 +150,7 @@ CREATE TABLE IF NOT EXISTS trials(run INTEGER REFERENCES runs(id), ordinal INTEG
             if id.is_some() {
                 return Ok(json!({"config":config,"report":report}));
             }
-            profiles.push(json!({"id":row.get::<_,i64>(0)?,"utc":row.get::<_,String>(1)?,"model":config["model"]["path"],"context":config["context"],"winner":report["winner"]}));
+            profiles.push(json!({"id":row.get::<_,i64>(0)?,"utc":row.get::<_,String>(1)?,"model":config["model"]["path"],"context":config["context"],"winner":report["winner"],"split":crate::placement::split(&config["model"],&report["winner"]["parameters"])}));
         }
         if id.is_some() {
             return Err("profil introuvable".into());

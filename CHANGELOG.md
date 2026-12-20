@@ -1,5 +1,10 @@
 # Historique
 
+## 0.12.0 — 2026-12-20
+
+- Utilisation : jauges pour la place du modèle sur la carte et en mémoire.
+- Répartition des couches entre la carte et le processeur, aussi pour les réglages déjà faits.
+
 ## 0.11.0 — 2026-12-20
 
 - Panneau de réglages : place prise par le modèle sur la carte et en mémoire, températures de jonction et de mémoire de la carte.

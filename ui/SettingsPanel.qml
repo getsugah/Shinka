@@ -17,7 +17,9 @@ Rectangle {
     readonly property bool watching: visible && app.serving && !app.remote
     onWatchingChanged: if (!watching) live = {}
     Timer { interval: 2000; repeat: true; triggeredOnStart: true; running: root.watching; onTriggered: root.live = bridge.resources() }
-    function gib(bytes) { return (bytes / 1073741824).toLocaleString(Qt.locale("fr_FR"), "f", 1) }
+    // Part des couches du modèle, en poids, calculée par la carte.
+    readonly property var split: profile && profile.split ? profile.split : null
+    readonly property int share: split ? Math.round(split.card_share * 100) : 0
 
     component Section: S.Label { Layout.topMargin: 10; font.weight: Font.DemiBold }
 
@@ -73,13 +75,28 @@ Rectangle {
             Fact { visible: !!root.profile && !root.app.remote && root.profile.winner.sustained === true; label: "Discussion longue"; value: root.profile ? Math.round(root.profile.winner.long_decode_tps) + " tokens/s" : "" }
 
             Section { visible: root.live.modelVram > 0 || root.live.modelRam > 0; text: "Utilisation" }
-            Fact { visible: root.live.modelVram > 0; label: "Modèle, carte"; value: root.gib(root.live.modelVram || 0) + " sur " + Math.round((root.live.vram || 0) / 1073741824) + " Go" }
+            Gauge { visible: root.live.modelVram > 0; label: "Modèle, carte"; used: root.live.modelVram || 0; total: root.live.vram || 0 }
             // À côté de la carte, le moteur seul occupe quelques centaines de Mo.
-            Fact { visible: root.live.modelRam > (root.live.modelVram > 0 ? 536870912 : 0); label: "Modèle, mémoire"; value: root.gib(root.live.modelRam || 0) + " sur " + Math.round((root.live.ram || 0) / 1073741824) + " Go" }
+            Gauge { visible: root.live.modelRam > (root.live.modelVram > 0 ? 536870912 : 0); label: "Modèle, mémoire"; used: root.live.modelRam || 0; total: root.live.ram || 0; tint: S.Theme.warning }
             Fact { visible: root.live.junction > 0; label: "Jonction · mémoire"; value: Math.round(root.live.junction || 0) + (root.live.memory > 0 ? " · " + Math.round(root.live.memory) : "") + " °C" }
 
-            Section { visible: !!root.profile && !root.app.remote; text: "Modèle" }
-            Fact { visible: !!root.profile && !root.app.remote; label: root.profile ? "Réglé pour " + root.profile.context / 1024 + "k" : ""; value: root.profile ? root.app.place(root.profile) : "" }
+            Section { visible: !!root.profile && !root.app.remote; text: "Répartition" }
+            ColumnLayout {
+                visible: !!root.split && !root.app.remote
+                Layout.fillWidth: true; spacing: 5
+                Fact { label: "Carte " + root.share + " %"; value: "Processeur " + (100 - root.share) + " %" }
+                Rectangle {
+                    Layout.fillWidth: true; implicitHeight: 6; radius: 3; color: root.share < 100 ? S.Theme.warning : S.Theme.accent
+                    Rectangle { visible: root.share > 0; width: parent.width * root.share / 100; height: 6; radius: 3; color: S.Theme.accent }
+                }
+                S.Caption {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone
+                    visible: text !== ""
+                    text: !root.split || !root.split.card_layers ? "" : root.split.card_layers + " couches sur " + root.split.layers + " sur la carte"
+                        + (root.split.memory_experts > 0 ? ", dont " + root.split.memory_experts + " avec leurs experts en mémoire." : ".")
+                }
+            }
+            Fact { visible: !!root.profile && !root.app.remote; label: "Contexte réglé"; value: root.profile ? root.profile.context / 1024 + "k" : "" }
             S.Button {
                 visible: !!root.profile && !root.app.remote
                 Layout.fillWidth: true; Layout.topMargin: 4

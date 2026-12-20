@@ -20,21 +20,6 @@ QQ.ScrollView {
         radius: S.Theme.radiusCard; color: S.Theme.card; border.color: S.Theme.line
         ColumnLayout { id: inner; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 18 } spacing: 8 }
     }
-    component Gauge: ColumnLayout {
-        property string label
-        property real used
-        property real total
-        property color tint: S.Theme.accent
-        Layout.fillWidth: true; spacing: 5
-        Fact { label: parent.label; value: (parent.used / 1073741824).toLocaleString(Qt.locale("fr_FR"), "f", 1) + " sur " + Math.round(parent.total / 1073741824) + " Go" }
-        Rectangle {
-            Layout.fillWidth: true; implicitHeight: 6; radius: 3; color: S.Theme.track
-            Rectangle {
-                width: parent.width * Math.min(1, parent.parent.used / Math.max(1, parent.parent.total)); height: 6; radius: 3; color: parent.parent.tint
-                Behavior on width { NumberAnimation { duration: S.Theme.durationNormal } }
-            }
-        }
-    }
 
     ColumnLayout {
         width: root.availableWidth; spacing: 14

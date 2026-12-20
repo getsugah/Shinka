@@ -59,3 +59,5 @@ Les outils sont exécutés par la fenêtre, jamais par le serveur. Les limites s
 - ui/web.h : lecture seule, sans cookie. read_page n’ouvre qu’une adresse venue d’une recherche ou d’un message de l’utilisateur. Adresses locales refusées à chaque redirection. Limite connue : le nom est résolu une seconde fois par Qt au moment de la connexion.
 - Fichiers et Internet ensemble : après un accès aux fichiers, chaque recherche demande un accord, pour qu’une page ou un fichier piégé ne puisse pas faire sortir de données sans être vu.
 - Un refus vaut pour toute la réponse. Vingt étapes au maximum par réponse. Les anciens résultats sont retirés quand ils dépassent la moitié du contexte.
+
+placement::split donne la part des couches posées sur la carte, en poids, à partir du modèle et du réglage enregistrés. Les tables hors des couches, seulement consultées, n’y sont pas comptées : la part diffère donc de la mémoire occupée. Ce n’est pas une part du temps de calcul.

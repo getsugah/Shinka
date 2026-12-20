@@ -170,6 +170,42 @@ impl Layout {
     }
 }
 
+/// How the layers of a tuned model are shared, by weight. Tables outside the layers, which are
+/// only looked up, are left out.
+pub fn split(model: &Value, parameters: &Value) -> Option<Value> {
+    let fields = &model["metadata"];
+    let arch = fields["general.architecture"].as_str()?;
+    let blocks = fields[format!("{arch}.block_count")]
+        .as_u64()
+        .filter(|n| (1..=4096).contains(n))? as u32;
+    let layout = Layout::new(model, blocks);
+    let number = |key: &str| parameters[key].as_u64().map(|n| n as u32);
+    let placed = Candidate {
+        device: String::new(),
+        threads: 1,
+        layers: number("gpu_layers")?,
+        cpu_experts: number("cpu_expert_prefix").unwrap_or(0),
+        cache: Cache::Auto,
+        flash: true,
+    };
+    let all = layout.weight(&Candidate {
+        layers: blocks + 1,
+        cpu_experts: 0,
+        ..placed.clone()
+    })?;
+    let card = if placed.layers == 0 {
+        0
+    } else {
+        layout.weight(&placed)?
+    };
+    let start = blocks.saturating_sub(placed.layers);
+    Some(
+        json!({"layers":blocks,"card_layers":placed.layers.min(blocks),
+        "memory_experts":placed.cpu_experts.saturating_sub(start),
+        "card_share":card as f64 / all.max(1) as f64}),
+    )
+}
+
 pub fn available_bytes(d: &Value, card: Option<u32>) -> Option<u64> {
     let reported = d["description"]
         .as_str()?
@@ -197,6 +233,29 @@ pub fn free_bytes(d: &Value, card: Option<u32>, reserve: u64) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn describes_the_split() {
+        let model = json!({"metadata":{"general.architecture":"x","x.block_count":4},
+            "layer_bytes":{"0":[10,30],"1":[10,30],"2":[10,30],"3":[10,30]},
+            "output_bytes":40,"expert_tensor_count":4,"bytes":900});
+        let share = |layers, experts| {
+            let s = split(
+                &model,
+                &json!({"gpu_layers":layers,"cpu_expert_prefix":experts}),
+            )
+            .unwrap();
+            (
+                (s["card_share"].as_f64().unwrap() * 100.) as u32,
+                s["card_layers"].as_u64().unwrap(),
+                s["memory_experts"].as_u64().unwrap(),
+            )
+        };
+        assert_eq!(share(5, 0), (100, 4, 0));
+        assert_eq!(share(5, 2), (70, 4, 2));
+        assert_eq!(share(3, 2), (45, 3, 1));
+        assert_eq!(share(0, 0), (0, 0, 0));
+        assert!(split(&json!({}), &json!({"gpu_layers":1})).is_none());
+    }
     #[test]
     fn grows_into_measured_space() {
         let c = |layers, cpu_experts| Candidate {
