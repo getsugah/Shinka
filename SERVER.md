@@ -25,3 +25,5 @@ L’API accepte `tools`, `tool_calls` et le rôle `tool` au format OpenAI. Elle 
 `shinka serve --profile ID --activate` démarre un profil et le retient pour les démarrages suivants.
 
 `reasoning_effort` (none, low, medium, high), `thinking_budget_tokens` et `timings_per_token` sont acceptés. `none` coupe la réflexion, y compris pour gpt-oss. `serve --context N` réduit le contexte sans nouveau réglage.
+
+Réglages du moteur, sans nouveau profil : `--batch`, `--ubatch`, `--kv-type`, `--kv-place`, `--flash`, `--prompt-cache`, `--draft none|mtp|ngram`, `--draft-tokens`, `--expert-cache`, `--gpu-layers`, `--cpu-experts`, `--threads`. Voir `shinka serve --help`. `--draft mtp` exige un modèle contenant une couche MTP.
