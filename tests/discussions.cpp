@@ -26,6 +26,8 @@ int main(int argc, char **argv) {
   CHECK(other.load(a)["messages"].toList().size() == 1 && d.list("crepes").isEmpty());
   // Un identifiant ne peut pas désigner un autre fichier.
   CHECK(d.save("../../x", "", "", "[]").isEmpty() && !d.remove("../../benchmarks") && d.load("../x").isEmpty());
+  // Dossier ouvert au modèle : l'écriture libre n'est jamais reprise toute seule.
+  CHECK(d.save(a, "Recette", "Qwen", "[]", "/tmp/Notes", 3) == a && d.load(a)["folder"] == "/tmp/Notes" && d.load(a)["access"] == 2);
   CHECK(d.remove(b) && d.list("").size() == 1);
   const QFileInfo info(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/shinka/discussions/" + a + ".json");
   CHECK(info.exists() && !(info.permissions() & (QFile::ReadGroup | QFile::ReadOther)));

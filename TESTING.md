@@ -96,3 +96,13 @@ Non vérifié : RX 7800 XT, les sept autres modèles du catalogue, téléchargem
 ## Version 0.8.0, 20 décembre 2026
 
 `bash tests/discussions.sh` : enregistrement, reprise, recherche, identifiants refusés, droits du fichier. Machine virtuelle : recherche « pate repos », ouverture au bon message, suite de la discussion avec un autre modèle, fermeture, réouverture, suppression. Non vérifié : fermeture pendant une réponse, plusieurs centaines de discussions.
+
+## Version 0.9.0, 20 décembre 2026
+
+`bash tests/files.sh` (sorties du dossier, liens, fichiers cachés, refus, annulation) et `bash tests/web.sh` (adresses locales ou inventées, extraction ; `--live` pour une vraie recherche).
+
+Kaji, RX 6700 XT, contexte 16384, fenêtre pilotée avec Qwen3.5 9B et Gemma 4 E4B : lecture, écriture sur accord, refus, création libre, recherche avec accord, actualité du jour. Gemma seul : fichier contenant de fausses instructions (non suivies), interruption pendant un accord, réouverture. Les réponses restent celles de petits modèles : Qwen 9B a embelli certains détails, les sources sont à vérifier.
+
+Gemma 4 E4B, Quick : 82,7 tokens/s court, 53,2 long, 1 min 07. Avant la correction de la mesure : processeur retenu, 11,6 et 6,8 tokens/s, 6 min 16.
+
+Non vérifié : RX 7800 XT, Gemma 4 26B avec les outils, très gros dossiers, blocage durable par DuckDuckGo.

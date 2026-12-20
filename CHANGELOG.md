@@ -1,5 +1,12 @@
 # Historique
 
+## 0.9.0 — 2026-12-20
+
+- Dossier ouvert au modèle, pour chaque discussion : lecture, écriture sur accord ou écriture libre. Modification montrée avant l’accord, copie de l’ancienne version, bouton Annuler. Ni suppression, ni commande, ni sortie du dossier.
+- Internet : recherche DuckDuckGo et lecture de pages, avec un interrupteur. Accord demandé pour chaque recherche dès qu’un fichier a été consulté dans la discussion.
+- Correction : la carte graphique pouvait être écartée à tort quand le modèle continuait le texte de mesure par des lignes blanches (Gemma 4 E4B : 83 tokens/s au lieu de 12).
+- L’API accepte les outils (tools, tool_calls) et les transmet au client sans rien exécuter.
+
 ## 0.8.0 — 2026-12-20
 
 Discussions enregistrées automatiquement dans ~/.local/share/shinka/discussions, liste, recherche sans accents ni casse dans les titres et les messages, reprise avec le modèle de son choix, suppression.

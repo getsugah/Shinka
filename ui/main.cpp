@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QPalette>
 #include <QPointer>
 #include <QProcess>
 #include <QQmlApplicationEngine>
@@ -20,6 +21,8 @@
 #include <unistd.h>
 
 #include "discussions.h"
+#include "files.h"
+#include "web.h"
 
 // Les réponses d'un modèle sont affichées en Markdown : aucune image ne doit être chargée.
 class Offline : public QNetworkAccessManager {
@@ -42,8 +45,14 @@ struct OfflineFactory : QQmlNetworkAccessManagerFactory {
 class Bridge : public QObject {
   Q_OBJECT
   Q_PROPERTY(bool dark READ dark NOTIFY darkChanged)
+  Q_PROPERTY(bool internet READ internet WRITE setInternet NOTIFY internetChanged)
   QProcess task, server;
   Discussions saved;
+  Files files;
+  Web web;
+  QJsonArray calls;      // appels d'outils reçus dans la réponse en cours
+  QJsonObject waiting;   // recherche en attente d'accord
+  bool filesRead = false; // un fichier a été lu dans cette discussion
   QNetworkAccessManager http;
   QString action;
   bool ownsServer = false;
@@ -106,11 +115,30 @@ class Bridge : public QObject {
       const auto delta = choice["delta"].toObject();
       text += delta["content"].toString();
       thought += delta["reasoning_content"].toString();
+      for (const auto &part : delta["tool_calls"].toArray()) {
+        const auto piece = part.toObject();
+        const int i = piece["index"].toInt();
+        if (i < 0 || i > 31)
+          continue;
+        while (calls.size() <= i)
+          calls << QJsonObject{{"type", "function"}, {"id", ""}, {"function", QJsonObject{{"name", ""}, {"arguments", ""}}}};
+        auto call = calls[i].toObject();
+        auto fn = call["function"].toObject();
+        const auto more = piece["function"].toObject();
+        fn["name"] = fn["name"].toString() + more["name"].toString();
+        fn["arguments"] = fn["arguments"].toString() + more["arguments"].toString();
+        call["id"] = call["id"].toString() + piece["id"].toString();
+        call["function"] = fn;
+        calls[i] = call;
+      }
       if (choice["finish_reason"].isString())
         finish = choice["finish_reason"].toString();
     }
     if (!text.isEmpty() || !thought.isEmpty())
       emit chatText(text, thought);
+  }
+  static QVariantMap failure(const QString &why) {
+    return {{"result", "Erreur : " + why}, {"label", "Action refusée : " + why}, {"data", QVariantMap()}};
   }
   static QString cli() {
     return QCoreApplication::applicationDirPath() + "/shinka";
@@ -118,6 +146,7 @@ class Bridge : public QObject {
 
 public:
   Bridge() {
+    connect(&web, &Web::done, this, &Bridge::toolDone);
     connect(&task, &QProcess::readyReadStandardError, this, [this] {
       while (task.canReadLine()) {
         const auto line = task.readLine();
@@ -167,6 +196,16 @@ public:
     watcher.addPath(themeDir());
     connect(&watcher, &QFileSystemWatcher::directoryChanged, this,
             &Bridge::darkChanged);
+  }
+  static QSettings settings() {
+    return QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/shinka/shinka.conf", QSettings::IniFormat);
+  }
+  bool internet() const { return settings().value("Chat/internet", false).toBool(); }
+  void setInternet(bool on) {
+    if (on == internet())
+      return;
+    settings().setValue("Chat/internet", on);
+    emit internetChanged();
   }
   bool dark() const {
     return QSettings(themeDir() + "/theme.conf", QSettings::IniFormat)
@@ -224,8 +263,9 @@ public:
     });
   }
   // messages : conversation entière, la réponse arrive par chatText puis chatDone.
+  // tools : proposer au modèle les fichiers et Internet, selon les droits donnés.
   Q_INVOKABLE void chat(QString base, QString token, QString messages,
-                        int limit) {
+                        int limit, bool tools) {
     const QUrl url(base.trimmed());
     if (const auto error = check(url, token); !error.isEmpty()) {
       emit chatDone(false, error);
@@ -236,13 +276,16 @@ public:
     auto req = prepare(url, token, "/v1/chat/completions");
     req.setTransferTimeout(600000);
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    const QJsonObject body{
+    QJsonObject body{
         {"model", "shinka"},
         {"messages", QJsonDocument::fromJson(messages.toUtf8()).array()},
         {"max_tokens", limit},
         {"stream", true}};
+    if (const auto list = available(); tools && !list.isEmpty())
+      body["tools"] = list;
     pending.clear();
     finish.clear();
+    calls = {};
     stopped = false;
     stream = http.post(req, QJsonDocument(body).toJson(QJsonDocument::Compact));
     auto *r = stream.data();
@@ -260,11 +303,19 @@ public:
         pending += r->readAll() + '\n';
         consume();
       }
-      const auto error = status == 400 ? "La discussion est trop longue pour ce "
-                                         "modèle. Commencez-en une nouvelle."
-                                       : r->errorString();
+      auto error = r->errorString();
+      if (status == 400) {
+        const auto info = QJsonDocument::fromJson(r->readAll()).object()["error"].toObject();
+        error = info.isEmpty() || info["type"].toString().contains("context")
+                    ? "La discussion est trop longue pour ce modèle. Commencez-en une nouvelle."
+                    : "Demande refusée par le modèle : " + info["message"].toString().left(300);
+      }
       r->deleteLater();
       stream = nullptr;
+      if (ok && !stopped && finish == "tool_calls" && !calls.isEmpty()) {
+        emit chatTools(QJsonDocument(calls).toJson(QJsonDocument::Compact));
+        return;
+      }
       emit chatDone(ok || stopped, stopped ? "stop" : ok ? finish : error);
     });
   }
@@ -278,7 +329,64 @@ public:
   Q_INVOKABLE QVariantMap discussion(QString id) { return saved.load(id); }
   Q_INVOKABLE QString saveDiscussion(QString id, QString title, QString model,
                                      QString messages) {
-    return saved.save(id, title, model, messages);
+    return saved.save(id, title, model, messages, files.path(), files.access());
+  }
+  // Droits de la discussion ouverte. Vide si le dossier est accepté.
+  Q_INVOKABLE QString openFolder(QString path, int level) { return files.open(path, level); }
+  Q_INVOKABLE void setAccess(int level) { files.setLevel(level); }
+  Q_INVOKABLE QString folder() { return files.path(); }
+  Q_INVOKABLE int access() { return files.access(); }
+  QJsonArray available() const {
+    auto list = files.tools();
+    if (internet())
+      for (const auto &tool : Web::tools())
+        list << tool;
+    return list;
+  }
+  Q_INVOKABLE bool hasTools() { return !available().isEmpty(); }
+  // Adresses que le modèle peut ouvrir, et fichiers déjà lus dans la discussion.
+  Q_INVOKABLE void resetTools(bool read) {
+    stopTool();
+    web.forget();
+    filesRead = read;
+  }
+  Q_INVOKABLE void resetRead() { filesRead = true; }
+  Q_INVOKABLE void allowLinks(QString text) { web.allow(text); }
+  // La réponse arrive par toolDone : résultat, ou accord à demander (ask).
+  Q_INVOKABLE void runTool(QString name, QString arguments, int limit) {
+    const auto doc = QJsonDocument::fromJson(arguments.toUtf8());
+    const auto args = doc.object();
+    waiting = {};
+    if (!doc.isObject())
+      emit toolDone(failure("demande du modèle illisible"));
+    else if (files.owns(name)) {
+      filesRead = filesRead || files.access() != Files::None;
+      emit toolDone(files.call(name, args, limit));
+    } else if (!Web::owns(name) || !internet())
+      emit toolDone(failure("outil non autorisé"));
+    else if (filesRead && name == "web_search") {
+      waiting = {{"args", args}, {"limit", limit}};
+      emit toolDone({{"ask", true},
+                     {"title", "Rechercher sur Internet"},
+                     {"diff", QVariantList{QVariantMap{{"kind", " "}, {"text", args["query"].toString().simplified().left(200)}}}}});
+    } else
+      web.call(name, args, limit);
+  }
+  Q_INVOKABLE void approveTool() {
+    if (waiting.isEmpty()) {
+      emit toolDone(files.apply());
+      return;
+    }
+    const auto call = std::exchange(waiting, {});
+    web.call("web_search", call["args"].toObject(), call["limit"].toInt());
+  }
+  Q_INVOKABLE void stopTool() {
+    waiting = {};
+    files.drop();
+    web.stop();
+  }
+  Q_INVOKABLE QString undoWrite(QString data) {
+    return Files::undo(QJsonDocument::fromJson(data.toUtf8()).object().toVariantMap());
   }
   Q_INVOKABLE bool deleteDiscussion(QString id) { return saved.remove(id); }
   Q_INVOKABLE void openLink(QUrl url) {
@@ -294,6 +402,9 @@ signals:
   void chatText(QString text, QString thought);
   void chatDone(bool ok, QString reason);
   void darkChanged();
+  void internetChanged();
+  void chatTools(QString calls);
+  void toolDone(QVariantMap answer);
 };
 
 int main(int argc, char **argv) {
@@ -303,6 +414,9 @@ int main(int argc, char **argv) {
   }
   QGuiApplication app(argc, argv);
   app.setApplicationName("Shinka");
+  auto palette = app.palette();
+  palette.setColor(QPalette::Link, QColor("#5f9bc9"));  // lisible en clair comme en sombre
+  app.setPalette(palette);
   app.setDesktopFileName("org.sora.Shinka");
   const auto dir = QCoreApplication::applicationDirPath() + "/../share/shinka";
   Bridge bridge;

@@ -106,6 +106,34 @@ async fn relay(api: &Api, path: &'static str, data: Option<Value>) -> Http<Respo
     res.headers_mut().remove(header::TRANSFER_ENCODING);
     Ok(res.map(Body::new))
 }
+// Text only. Tool calls are relayed to the client, nothing is ever executed here.
+fn message(m: &Value) -> bool {
+    let Some(map) = m.as_object() else {
+        return false;
+    };
+    let extra: &[&str] = match m["role"].as_str() {
+        Some("user" | "system") => &[],
+        Some("assistant") => &["tool_calls", "reasoning_content"],
+        Some("tool") if m["tool_call_id"].is_string() => &["tool_call_id"],
+        _ => return false,
+    };
+    m["content"].is_string()
+        && map
+            .keys()
+            .all(|k| k == "role" || k == "content" || extra.contains(&k.as_str()))
+        && map.get("reasoning_content").is_none_or(Value::is_string)
+        && map.get("tool_calls").is_none_or(|calls| {
+            calls.as_array().is_some_and(|calls| {
+                !calls.is_empty()
+                    && calls.iter().all(|c| {
+                        c["type"] == "function"
+                            && c["id"].is_string()
+                            && c["function"]["name"].is_string()
+                            && c["function"]["arguments"].is_string()
+                    })
+            })
+        })
+}
 fn payload(mut data: Value, chat: bool, context: u32) -> Http<Value> {
     let bad = StatusCode::BAD_REQUEST;
     let map = data.as_object_mut().ok_or(bad)?;
@@ -125,6 +153,7 @@ fn payload(mut data: Value, chat: bool, context: u32) -> Http<Value> {
         "frequency_penalty",
         "presence_penalty",
         if chat { "messages" } else { "prompt" },
+        if chat { "tools" } else { "prompt" },
     ];
     if map.keys().any(|k| !allowed.contains(&k.as_str())) {
         return Err(bad);
@@ -132,10 +161,14 @@ fn payload(mut data: Value, chat: bool, context: u32) -> Http<Value> {
     if chat {
         let msgs = map.get("messages").and_then(Value::as_array).ok_or(bad)?;
         if msgs.is_empty()
-            || msgs.iter().any(|m| {
-                !matches!(m["role"].as_str(), Some("user" | "system" | "assistant"))
-                    || !m["content"].is_string()
-                    || m.as_object().is_none_or(|o| o.len() != 2)
+            || !msgs.iter().all(message)
+            || map.get("tools").is_some_and(|t| {
+                t.as_array().is_none_or(|t| {
+                    t.is_empty()
+                        || t.len() > 32
+                        || t.iter()
+                            .any(|t| t["type"] != "function" || !t["function"]["name"].is_string())
+                })
             })
         {
             return Err(bad);
@@ -368,15 +401,28 @@ Ok(json!({"stopped":true}))
 mod tests {
     use super::*;
     #[test]
-    fn rejects_tools_media_and_unknown_models() {
+    fn rejects_bad_tools_media_and_unknown_models() {
         for body in [
             json!({"messages":[{"role":"user","content":[{"type":"image_url"}]}]}),
             json!({"messages":[{"role":"user","content":"Hi"}],"tools":[]}),
+            json!({"messages":[{"role":"user","content":"Hi"}],"tools":[{"type":"mcp"}]}),
+            json!({"messages":[{"role":"user","content":"Hi","tool_calls":[]}]}),
+            json!({"messages":[{"role":"tool","content":"Hi"}]}),
+            json!({"prompt":"Hi","messages":[{"role":"user","content":"Hi"}],"tools":[]}),
             json!({"messages":[{"role":"user","content":"Hi"}],"model":"/tmp/other.gguf"}),
             json!({"messages":[{"role":"user","content":"Hi"}],"max_tokens":-1}),
         ] {
             assert!(payload(body, true, 512).is_err());
         }
+    }
+    #[test]
+    fn relays_a_tool_exchange() {
+        let body = json!({"tools":[{"type":"function","function":{"name":"read_file","parameters":{}}}],"messages":[
+            {"role":"system","content":"S"},{"role":"user","content":"Hi"},
+            {"role":"assistant","content":"","reasoning_content":"R","tool_calls":[{"id":"1","type":"function","function":{"name":"read_file","arguments":"{}"}}]},
+            {"role":"tool","tool_call_id":"1","content":"text"}]});
+        assert!(payload(body.clone(), true, 512).is_ok());
+        assert!(payload(json!({"prompt":"Hi","tools":body["tools"]}), false, 512).is_err());
     }
     #[test]
     fn normalizes_supported_requests() {

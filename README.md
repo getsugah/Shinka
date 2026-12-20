@@ -1,6 +1,6 @@
 # Shinka — 進化
 
-Version 0.8.0 expérimentale. Catalogue de modèles, réglage automatique, discussion, CLI, serveur de texte et interface Qt 6 avec Sora UI.
+Version 0.9.0 expérimentale. Catalogue de modèles, réglage automatique, discussion, CLI, serveur de texte et interface Qt 6 avec Sora UI.
 
 ## Installation depuis le dépôt Sora
 
@@ -12,7 +12,11 @@ Page Modèles : télécharger un modèle proposé ou ajouter n’importe quel fi
 - Utilisable, plus lent : déborde dans la mémoire du PC, ou aucune carte graphique ;
 - Trop gros : téléchargement du catalogue désactivé. Un fichier ajouté peut toujours être essayé.
 
-Les téléchargements vont dans ~/.local/share/shinka/models, sont vérifiés par SHA-256 et reprennent après une coupure. Les fichiers ajoutés restent à leur emplacement et ne sont jamais supprimés par Shinka. Les discussions sont enregistrées dans ~/.local/share/shinka/discussions (un fichier JSON par discussion, non chiffré, lisible par son seul propriétaire). Texte uniquement. Le serveur lancé par la fenêtre s’arrête à sa fermeture.
+Les téléchargements vont dans ~/.local/share/shinka/models, sont vérifiés par SHA-256 et reprennent après une coupure. Les fichiers ajoutés restent à leur emplacement et ne sont jamais supprimés par Shinka. Les discussions sont enregistrées dans ~/.local/share/shinka/discussions (un fichier JSON par discussion, non chiffré, lisible par son seul propriétaire). Texte uniquement.
+
+Sous la discussion, un dossier peut être ouvert au modèle : Lecture, Sur accord (chaque modification est montrée avant d’être écrite) ou Écriture libre. Fichiers texte de 1 Mo au maximum ; PDF, images et documents Word ne sont pas lus, les fichiers cachés sont exclus. L’ancienne version d’un fichier modifié est gardée dans ~/.local/share/shinka/sauvegardes, sans nettoyage automatique. À la réouverture d’une discussion, Écriture libre redevient Sur accord.
+
+L’interrupteur Internet autorise la recherche avec DuckDuckGo et la lecture des pages trouvées. Les mots cherchés sont envoyés à DuckDuckGo et les pages visitées voient l’adresse IP ; la discussion reste sur le PC. Ces outils sont désactivés avec un serveur distant. Le serveur lancé par la fenêtre s’arrête à sa fermeture.
 
 Le moteur doit connaître l’architecture du modèle : un modèle plus récent que llama.cpp b13530 peut demander une mise à jour du moteur.
 

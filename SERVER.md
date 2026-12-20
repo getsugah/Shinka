@@ -20,4 +20,6 @@ curl -fsS http://127.0.0.1:8787/v1/chat/completions -H 'Content-Type: applicatio
 
 GET /v1/models, POST /v1/completions et POST /v1/chat/completions. La consultation se fait via GET /api/status, /api/hardware, /api/models, /api/profiles et /api/optimizations. Les changements de configuration et les imports restent locaux. Pour arrêter le service, utiliser `systemctl --user stop shinka.service`.
 
+L’API accepte `tools`, `tool_calls` et le rôle `tool` au format OpenAI. Elle les transmet sans rien exécuter.
+
 `shinka serve --profile ID --activate` démarre un profil et le retient pour les démarrages suivants.

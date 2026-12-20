@@ -20,6 +20,16 @@ pub struct Request<'a> {
     pub tuning: Option<(&'a Candidate, bool)>,
 }
 pub struct Llama(pub PathBuf);
+// A fixed-length measurement may legitimately continue with blank lines, or stop in the
+// middle of a character: only the number of generated tokens, checked apart, matters there.
+fn plausible(out: &str, fixed_length: bool) -> bool {
+    let text = out.trim_end();
+    if fixed_length {
+        !text.trim_end_matches('�').contains('�')
+    } else {
+        !text.is_empty() && !text.contains('�')
+    }
+}
 impl Llama {
     fn call(
         &self,
@@ -336,8 +346,7 @@ impl Llama {
                 return Err("erreur GPU signalée par le moteur".into());
             }
         }
-        if out.trim().is_empty()
-            || out.contains('�')
+        if !plausible(&out, tuning.is_some_and(|(_, fixed)| fixed))
             || !log.lines().any(|l| {
                 l.contains("eval time")
                     && l.contains("runs")
@@ -362,5 +371,16 @@ impl Llama {
         Ok(
             json!({"device":device,"version":probe["version"],"text":out.trim_end(),"context":context,"requested_tokens":tokens}),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn blank_continuation_is_a_valid_measurement() {
+        assert!(plausible("\n \n \n\n", true) && plausible("Once �\n\n", true));
+        assert!(!plausible("a�b�c", true));
+        assert!(!plausible("\n \n", false) && !plausible("Once �", false));
     }
 }

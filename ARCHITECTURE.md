@@ -50,3 +50,12 @@ Les deltas pswpin, pswpout et pgmajfault de /proc/vmstat concernent toute la mac
 catalogue/catalogue.json est inclus dans le binaire : dépôt, révision figée, tailles et SHA-256. src/catalog.rs choisit la plus grande version qui tient dans la carte, à défaut la plus petite, et télécharge avec curl en HTTPS. La mémoire vidéo est celle annoncée par le moteur : une carte sans pilote utilisable ne compte pas. L’estimation ignore le contexte et les autres applications ; le réglage, lui, mesure la mémoire réellement libre.
 
 ui/Main.qml garde l’état commun, une page par fichier. ui/discussions.h enregistre chaque discussion dans un fichier JSON, à l’envoi d’un message et à la fin de la réponse, et fait la recherche. La réflexion est enregistrée mais exclue de la recherche. La discussion ouverte est envoyée entière à chaque message et raccourcie par le début quand elle dépasse la moitié du contexte. Les réponses sont affichées en Markdown ; le moteur QML n’a aucun accès réseau, pour qu’une réponse ne puisse pas charger d’image distante.
+
+## Outils du modèle (0.9.0)
+
+Les outils sont exécutés par la fenêtre, jamais par le serveur. Les limites sont dans le code, pas dans la consigne envoyée au modèle.
+
+- ui/files.h : chemins ouverts avec openat2 (RESOLVE_BENEATH, sans lien symbolique) à partir du dossier choisi. Écriture par fichier temporaire puis renommage, après vérification que le fichier est celui qui a été montré. Dossier personnel entier, racine et dossiers cachés refusés.
+- ui/web.h : lecture seule, sans cookie. read_page n’ouvre qu’une adresse venue d’une recherche ou d’un message de l’utilisateur. Adresses locales refusées à chaque redirection. Limite connue : le nom est résolu une seconde fois par Qt au moment de la connexion.
+- Fichiers et Internet ensemble : après un accès aux fichiers, chaque recherche demande un accord, pour qu’une page ou un fichier piégé ne puisse pas faire sortir de données sans être vu.
+- Un refus vaut pour toute la réponse. Vingt étapes au maximum par réponse. Les anciens résultats sont retirés quand ils dépassent la moitié du contexte.

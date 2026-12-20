@@ -109,7 +109,8 @@ public:
     return cache.value(id).data.toVariantMap();
   }
   // Identifiant de la discussion, vide si l'écriture a échoué.
-  QString save(QString id, const QString &title, const QString &model, const QString &messages) {
+  QString save(QString id, const QString &title, const QString &model, const QString &messages,
+               const QString &folder = {}, int access = 0) {
     if (id.isEmpty())
       id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const auto path = file(id);
@@ -118,12 +119,15 @@ public:
     QFile::setPermissions(dir(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     const QJsonObject data{{"title", title}, {"model", model},
                            {"updated", double(QDateTime::currentMSecsSinceEpoch())},
+                           {"folder", folder},
+                           {"access", std::min(access, 2)},
                            {"messages", QJsonDocument::fromJson(messages.toUtf8()).array()}};
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly))
       return {};
     f.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
     f.write(QJsonDocument(data).toJson(QJsonDocument::Compact));
+    cache.remove(QFileInfo(path).completeBaseName());  // deux écritures peuvent porter la même date
     return f.commit() ? id : QString();
   }
   bool remove(const QString &id) {
