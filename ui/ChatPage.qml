@@ -7,6 +7,8 @@ import Sora.UI as S
 
 RowLayout {
     id: root
+    // Largeur commune aux messages et à la saisie.
+    readonly property int column: 860
     required property var app
     property bool answering: false
     property string notice: ""
@@ -323,6 +325,23 @@ RowLayout {
         QQ.ScrollBar.vertical: QQ.ScrollBar { }
         onMovementEnded: follow = atYEnd
         onContentHeightChanged: if (follow) Qt.callLater(positionViewAtEnd)
+        // Le texte s'efface aux bords au lieu d'être tranché.
+        component Fade: Rectangle {
+            property bool upper: false
+            property bool shown: true
+            parent: view; z: 2
+            width: view.width - 10; height: 28
+            y: upper ? 0 : view.height - height
+            opacity: shown ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: S.Theme.durationFast } }
+            readonly property color clear: Qt.rgba(S.Theme.window.r, S.Theme.window.g, S.Theme.window.b, 0)
+            gradient: Gradient {
+                GradientStop { position: 0; color: upper ? S.Theme.window : clear }
+                GradientStop { position: 1; color: upper ? clear : S.Theme.window }
+            }
+        }
+        Fade { upper: true; shown: !view.atYBeginning }
+        Fade { shown: !view.atYEnd }
         delegate: Item {
             id: line
             required property int index
@@ -333,17 +352,19 @@ RowLayout {
             readonly property var about: role === "action" && extra ? JSON.parse(extra) : ({})
             readonly property bool mine: role === "user"
             readonly property bool writing: root.answering && !root.call && role === "assistant" && index === talk.count - 1
-            width: Math.min(780, ListView.view.width - 16)
-            x: (ListView.view.width - width) / 2
+            // ListView impose x : la colonne est centrée par une marge.
+            width: ListView.view.width
+            readonly property real room: Math.min(root.column, width)
+            readonly property real margin: (width - room) / 2
             readonly property var stats: role === "assistant" && extra ? JSON.parse(extra) : ({})
             implicitHeight: role === "action" ? did.implicitHeight : bubble.height
             // Ce que le modèle a fait : fichier, recherche ou page.
             RowLayout {
                 id: did
                 visible: line.role === "action"
-                width: line.width - 12
+                x: line.margin; width: line.room
                 S.Caption {
-                    Layout.fillWidth: true; Layout.leftMargin: 14
+                    Layout.fillWidth: true; Layout.leftMargin: 16
                     text: line.text; textFormat: Text.PlainText
                     color: line.about.url && onUrl.hovered ? S.Theme.accent : S.Theme.textSecondary
                     HoverHandler { id: onUrl; cursorShape: line.about.url ? Qt.PointingHandCursor : Qt.ArrowCursor; onHoveredChanged: root.link = hovered && line.about.url ? line.about.url : "" }
@@ -365,16 +386,15 @@ RowLayout {
             Rectangle {
                 id: bubble
                 visible: line.role !== "action"
-                anchors.right: line.mine ? parent.right : undefined
-                anchors.rightMargin: 12
-                width: line.mine ? Math.min(line.width * 0.75, Math.ceil(body.implicitWidth) + 30) : line.width - 12
+                x: line.mine ? line.margin + line.room - width : line.margin
+                width: line.mine ? Math.min(line.room * 0.75, Math.ceil(body.implicitWidth) + 34) : line.room
                 height: column.implicitHeight + (line.mine ? 20 : 4)
                 radius: S.Theme.radiusCard
                 color: line.mine ? S.Theme.selection : "transparent"
                 border.width: line.index === root.found ? 2 : 0; border.color: S.Theme.accent
                 ColumnLayout {
                     id: column
-                    anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 14; topMargin: line.mine ? 10 : 0 }
+                    anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 16; rightMargin: 16; topMargin: line.mine ? 10 : 0 }
                     spacing: 6
                     S.Caption {
                         id: thinking
@@ -412,23 +432,23 @@ RowLayout {
     // Discussion rouverte alors qu'aucun modèle ne tourne.
     RowLayout {
         visible: talk.count > 0 && !root.usable
-        Layout.fillWidth: true
-        S.Caption { Layout.fillWidth: true; text: root.app.serving || root.app.remote ? "Chargement du modèle…" : root.app.current ? root.app.nameOf(root.app.current.model) + " est arrêté" : "Aucun modèle réglé"; textFormat: Text.PlainText }
+        Layout.fillWidth: true; Layout.maximumWidth: root.column; Layout.alignment: Qt.AlignHCenter
+        S.Caption { Layout.fillWidth: true; Layout.leftMargin: 16; text: root.app.serving || root.app.remote ? "Chargement du modèle…" : root.app.current ? root.app.nameOf(root.app.current.model) + " est arrêté" : "Aucun modèle réglé"; textFormat: Text.PlainText }
         S.Button {
             visible: !root.app.serving && !root.app.remote
             text: root.app.current ? "Démarrer" : "Choisir un modèle"; enabled: !root.app.busy
             onClicked: if (root.app.current) root.app.start(root.app.current.model); else root.app.page = 0
         }
     }
-    S.Caption { visible: root.link !== ""; Layout.fillWidth: true; text: root.link; textFormat: Text.PlainText; elide: Text.ElideMiddle }
+    S.Caption { visible: root.link !== ""; Layout.fillWidth: true; Layout.maximumWidth: root.column - 32; Layout.alignment: Qt.AlignHCenter; text: root.link; textFormat: Text.PlainText; elide: Text.ElideMiddle }
     S.Caption {
-        visible: root.call !== null && !root.request; Layout.fillWidth: true
+        visible: root.call !== null && !root.request; Layout.fillWidth: true; Layout.maximumWidth: root.column - 32; Layout.alignment: Qt.AlignHCenter
         text: root.call && root.call.function.name === "web_search" ? "Recherche sur Internet…" : root.call && root.call.function.name === "read_page" ? "Lecture d'une page…" : "Accès aux fichiers…"
     }
     // Accord demandé : la modification exacte, ou le texte exact de la recherche.
     Rectangle {
         visible: root.request !== null
-        Layout.fillWidth: true
+        Layout.fillWidth: true; Layout.maximumWidth: root.column; Layout.alignment: Qt.AlignHCenter
         implicitHeight: asked.implicitHeight + 24
         radius: S.Theme.radiusCard; color: S.Theme.card; border.color: S.Theme.accent
         ColumnLayout {
@@ -462,14 +482,14 @@ RowLayout {
             }
         }
     }
-    S.Caption { visible: root.notice !== ""; Layout.fillWidth: true; text: root.notice; textFormat: Text.PlainText; color: S.Theme.warning }
+    S.Caption { visible: root.notice !== ""; Layout.fillWidth: true; Layout.maximumWidth: root.column - 32; Layout.alignment: Qt.AlignHCenter; text: root.notice; textFormat: Text.PlainText; color: S.Theme.warning }
     FolderDialog {
         id: picker
         title: "Dossier ouvert au modèle"
         onAccepted: { root.setFolder(bridge.localPath(selectedFolder), 1); if (talk.count) root.save() }
     }
     Rectangle {
-        Layout.alignment: Qt.AlignHCenter; Layout.fillWidth: true; Layout.maximumWidth: 800
+        Layout.alignment: Qt.AlignHCenter; Layout.fillWidth: true; Layout.maximumWidth: root.column
         implicitHeight: Math.min(150, Math.max(44, input.implicitHeight)) + 44
         radius: 16; color: S.Theme.field
         border.color: input.activeFocus ? S.Theme.accent : S.Theme.border

@@ -1,5 +1,10 @@
 # Historique
 
+## 0.12.1 — 2026-12-20
+
+- Discussion : messages, demandes d’accord et saisie dans une même colonne centrée, un peu plus large. Les messages restaient collés à gauche dans une grande fenêtre.
+- Le texte s’efface en haut et en bas de la conversation au lieu d’être coupé net.
+
 ## 0.12.0 — 2026-12-20
 
 - Utilisation : jauges pour la place du modèle sur la carte et en mémoire.
