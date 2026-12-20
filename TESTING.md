@@ -119,3 +119,24 @@ Kaji, RX 6700 XT, version 0.10.0 :
 | Qwen3.5 4B | 65536 | rapide | 6 | 67 s | 91,6 | 15,3 |
 
 Fenêtre pilotée avec ces deux modèles : réglage, discussion, vitesse, trois niveaux de réflexion, changement de contexte et de modèle. Non vérifié : nouveau réglage sur la RX 7800 XT, contexte de 128k.
+
+## Version 0.11.0, 20 décembre 2026
+
+RX 7800 XT de Getsugah, Qwen4 35B IQ3_XXS, contexte 16384, llama-completion seul, 256 tokens, une mesure par case :
+
+| Experts en mémoire | Court | 12663 tokens | VRAM libre |
+|---|---|---|---|
+| 14 couches (réglage 0.9.0) | 41,8 | 41,1 | 2,4 Go |
+| 12 couches | 45,5 | 42,9 | 1,8 Go |
+| 10 couches | 46,2 | 44,8 | 1,1 Go |
+
+Kaji, RX 6700 XT, contexte 16384 :
+
+| Modèle | Réglage | Essais | Durée | Court | Long |
+|---|---|---|---|---|---|
+| gpt-oss 20B | approfondi | 25 | 453 s | 54,2 | 48,1 |
+| Qwen3.5 4B | rapide | 6 | 81 s | 95,8 | 64,7 |
+
+Le réglage approfondi de gpt-oss a été mesuré avant l’ajout de la seconde répartition agrandie. Agrandissement vérifié avec une copie temporaire dont l’estimation était abaissée (60 % et 15 % de la place au lieu de 90 %) : gpt-oss de 23,5 à 62,0 tokens/s au criblage, Qwen3.5 4B de 25,9 à 95,4.
+
+Les durées et débits longs de la version 0.10.0 ci-dessus viennent de réponses de 16 tokens : les débits longs sont trop bas. Non vérifié : réglage 0.11.0 complet sur la RX 7800 XT.

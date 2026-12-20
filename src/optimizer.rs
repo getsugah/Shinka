@@ -5,7 +5,7 @@ use crate::{
     memory::Limits,
     model,
     monitor::Monitor,
-    placement::{free_bytes, Cache, Candidate, Layout},
+    placement::{available_bytes, free_bytes, Cache, Candidate, Layout},
     storage::Store,
     Result,
 };
@@ -45,7 +45,12 @@ pub struct Options {
     #[command(flatten)]
     limits: Limits,
 }
-const TOKENS: u32 = 16;
+// The first tokens of an answer are slower: a short answer understates the speed.
+const TOKENS: u32 = 256;
+/// Longest answer that still fits after the longest prompt.
+fn room(context: u32) -> u32 {
+    TOKENS.min(context - levels(context, false).last().unwrap() - 4)
+}
 const TEXT:&str=" Once upon a time, the little girl went home. She found a blue book in the garden and read it to her friends.";
 // The whole context is allocated by every trial. Filling more than 15000 tokens would take
 // minutes per trial without changing the ranking.
@@ -110,7 +115,9 @@ impl Search<'_> {
                     return Err("tokenisation vide".into());
                 }
                 ratio = len as f64 / actual as f64;
-                if actual.abs_diff(target) <= 3 && actual + TOKENS < self.opts.context {
+                if actual.abs_diff(target) <= 3
+                    && actual + room(self.opts.context) < self.opts.context
+                {
                     accepted = Some((text, actual));
                     break;
                 }
@@ -185,6 +192,10 @@ struct Session<'a> {
     failed: bool,
     /// Placements tried only if every finalist fails on a long context.
     reserve: Vec<Candidate>,
+    /// Placements that ran: bytes used on the card, then bytes left free on it.
+    proven: Vec<(Candidate, u64, u64)>,
+    /// Length of the measured answers, about six seconds of generation.
+    tokens: u32,
     /// Estimated number of trials, for the progress bar.
     expected: u32,
     search: Search<'a>,
@@ -219,22 +230,45 @@ impl Session<'_> {
             return Ok(true);
         }
         let s = &self.search;
-        let Some(free) = s
-            .engine
-            .devices()?
-            .iter()
-            .find(|d| d["id"] == c.device)
-            .and_then(|d| {
-                free_bytes(
-                    d,
-                    s.opts.limits.drm_card,
-                    s.opts.limits.reserve_vram_mib.unwrap_or(1024),
-                )
-            })
-        else {
+        let devices = s.engine.devices()?;
+        let Some(d) = devices.iter().find(|d| d["id"] == c.device) else {
             return Ok(false);
         };
-        Ok(s.layout.fits(c, free))
+        let card = s.opts.limits.drm_card;
+        // A measure of this placement is worth more than the estimate.
+        if let Some((_, used, _)) = self.proven.iter().find(|(x, ..)| x == c) {
+            return Ok(
+                available_bytes(d, card).is_some_and(|free| free >= used + (self.margin() << 20))
+            );
+        }
+        Ok(free_bytes(d, card, self.margin()).is_some_and(|free| s.layout.fits(c, free)))
+    }
+    /// Card memory left to the rest of the system, in MiB.
+    fn margin(&self) -> u64 {
+        self.search.opts.limits.reserve_vram_mib.unwrap_or(1024)
+    }
+    /// The initial estimate is careful. Use the space that a run of this placement left free.
+    fn grown(&mut self, c: &Candidate) -> Result<Option<(Candidate, f64)>> {
+        let spare = (self.margin() + 512) << 20;
+        let Some(next) = self
+            .proven
+            .iter()
+            .find(|(x, ..)| x == c)
+            .and_then(|(_, used, free)| {
+                self.search
+                    .layout
+                    .grow(c, *used, free.saturating_sub(spare))
+            })
+        else {
+            return Ok(None);
+        };
+        if self.proven.iter().any(|(x, ..)| x == &next) {
+            return Ok(None);
+        }
+        let Some([_, speed]) = self.test(&next, 0, "screen")? else {
+            return Ok(None);
+        };
+        Ok(self.fits_now(&next)?.then_some((next, speed)))
     }
     // A matched protocol is replayed only after ranking. Baseline settings never seed the search.
     fn replay(&mut self, c: &Candidate) -> Result<Option<Value>> {
@@ -355,6 +389,19 @@ impl Session<'_> {
             step = (step / 2).max(1);
         }
         valid.sort_by(|a, b| b.1.total_cmp(&a.1));
+        // Fastest so far, then every layer on the card with experts in memory: the better one
+        // may change once the card is full, and the second one holds up better in long contexts.
+        let blocks = self.search.layout.blocks();
+        for full in [false, true] {
+            let best = valid
+                .iter()
+                .find(|(c, _)| c.layers > 0 && (!full || c.layers > blocks && c.cpu_experts > 0))
+                .map(|(c, _)| c.clone());
+            if let Some(best) = best {
+                valid.extend(self.grown(&best)?);
+            }
+        }
+        valid.sort_by(|a, b| b.1.total_cmp(&a.1));
         let mut finalists = finalists(&valid, self.search.layout.blocks());
         self.reserve = valid
             .iter()
@@ -384,6 +431,12 @@ impl Session<'_> {
     fn test(&mut self, c: &Candidate, index: usize, stage: &str) -> Result<Option<[f64; 2]>> {
         let s = &self.search;
         let (prompt, expected) = &self.prompts[index];
+        let tokens = match stage {
+            "measurement" => self.tokens,
+            "screen" => 128,
+            _ => 64,
+        }
+        .min(room(s.opts.context));
         let mut m = s.monitor();
         if s.opts.progress {
             eprintln!(
@@ -397,7 +450,7 @@ impl Session<'_> {
             device: &c.device,
             prompt,
             context: s.opts.context,
-            tokens: TOKENS,
+            tokens,
             timeout: s.remaining()?,
             tuning: Some((c, true)),
         };
@@ -406,17 +459,21 @@ impl Session<'_> {
             .generate(request, &s.probe, Some(&mut m))
             .and_then(|_| {
                 if measurement(&m.timings, "prompt eval time").and_then(|v| v.1) != Some(*expected)
-                    || measurement(&m.timings, "eval time").and_then(|v| v.1) != Some(TOKENS - 1)
+                    || measurement(&m.timings, "eval time").and_then(|v| v.1) != Some(tokens - 1)
                 {
                     return Err("nombre de tokens inattendu".into());
                 }
                 rates(&m.timings)
             });
-        let mut data = json!({"candidate":c.json(),"stage":stage,"warmup":stage=="warmup","prompt_tokens":expected,"wall_ms":now.elapsed().as_millis(),"activity":m.activity(),"raw":m.timings,"samples":m.samples,"first_output_ms":m.first_output_ms});
+        let mut data = json!({"candidate":c.json(),"stage":stage,"warmup":stage=="warmup","prompt_tokens":expected,"tokens":tokens,"wall_ms":now.elapsed().as_millis(),"activity":m.activity(),"raw":m.timings,"samples":m.samples,"first_output_ms":m.first_output_ms});
         let result = match outcome {
             Ok([p, g]) => {
                 data["prompt_tps"] = json!(p);
                 data["decode_tps"] = json!(g);
+                if let Some((used, free)) = footprint(&m.samples).filter(|_| c.layers > 0) {
+                    self.proven.retain(|(x, ..)| x != c);
+                    self.proven.push((c.clone(), used, free));
+                }
                 Some([p, g])
             }
             Err(e) => {
@@ -448,6 +505,7 @@ impl Session<'_> {
             return Ok(None);
         };
         self.failed = false;
+        self.tokens = ((warmup[1] * 6.) as u32).clamp(32, TOKENS);
         if hopeless(warmup, passed) {
             return Ok(None);
         }
@@ -475,16 +533,36 @@ impl Session<'_> {
             median(pp),
         ]))
     }
+    /// A dense model split between card and CPU: try more layers on the card first.
+    fn fill(&mut self, mut candidates: Vec<Candidate>) -> Result<Vec<Candidate>> {
+        let Some(first) = candidates
+            .first()
+            .filter(|c| c.layers > 0 && c.layers <= self.search.layout.blocks())
+            .cloned()
+        else {
+            return Ok(candidates);
+        };
+        if let Some([_, speed]) = self.test(&first, 0, "screen")? {
+            if let Some((more, faster)) = self.grown(&first)? {
+                if faster > speed {
+                    candidates[0] = more;
+                    self.reserve.push(first);
+                }
+            }
+        }
+        Ok(candidates)
+    }
     fn rank(&mut self, candidates: Vec<Candidate>) -> Result<Value> {
         let mut passed = vec![];
         let mut rejected = vec![];
         let deep = self.search.opts.depth == Depth::Deep;
         let each = 1 + self.prompts.len() as u32 * if deep { 2 } else { 1 };
         let candidates = if self.search.layout.moe {
-            self.expected = candidates.len() as u32 + if deep { 10 } else { 4 } + each + 1;
+            self.expected = candidates.len() as u32 + if deep { 12 } else { 6 } + each + 1;
             self.screen(candidates, &mut rejected)?
         } else {
-            candidates
+            self.expected = candidates.len() as u32 + 2 + each;
+            self.fill(candidates)?
         };
         // Slower devices are usually dropped right after their warmup.
         self.expected = self.ordinal + each + candidates.len() as u32;
@@ -565,7 +643,7 @@ impl Session<'_> {
         for (c, v) in passed {
             let score = balanced(v, maxima);
             let partial = c.layers > 0 && c.layers <= self.search.layout.blocks();
-            rows.push(json!({"parameters":c.json(),"partial":partial,"score":score,"short_decode_tps":v[0],"long_decode_tps":v[1],"prompt_tps":v[2]}));
+            rows.push(json!({"parameters":c.json(),"partial":partial,"sustained":true,"score":score,"short_decode_tps":v[0],"long_decode_tps":v[1],"prompt_tps":v[2]}));
         }
 
         Ok(json!({
@@ -579,6 +657,21 @@ impl Session<'_> {
             "winner":rows[0],"ranking":rows,"rejected":rejected
         }))
     }
+}
+/// Bytes taken on the busiest card during a run, and the least it had left.
+fn footprint(samples: &[Value]) -> Option<(u64, u64)> {
+    let cards = samples.first()?["free_vram_estimate_bytes"].as_object()?;
+    cards
+        .iter()
+        .filter_map(|(card, before)| {
+            let least = samples
+                .iter()
+                .filter_map(|s| s["free_vram_estimate_bytes"][card].as_u64())
+                .min()?;
+            Some((before.as_u64()?.saturating_sub(least), least))
+        })
+        .max()
+        .filter(|(used, _)| *used > 0)
 }
 // Neighbours of the fastest placement only differ by noise: one of them is enough.
 fn finalists(valid: &[(Candidate, f64)], blocks: u32) -> Vec<Candidate> {
@@ -681,6 +774,8 @@ pub fn run(engine: &Llama, mut opts: Options) -> Result<Value> {
             activity: vec![],
             failed: false,
             reserve: vec![],
+            proven: vec![],
+            tokens: TOKENS,
             expected: 1,
             search,
             prompts,
@@ -740,9 +835,17 @@ mod tests {
             for deep in [false, true] {
                 let sizes = levels(ctx, deep);
                 assert!(sizes.windows(2).all(|s| s[1] > s[0]));
-                assert!(sizes.last().unwrap() + 3 + TOKENS < ctx);
+                assert!(sizes.last().unwrap() + 3 + room(ctx) < ctx && room(ctx) >= 32);
             }
         }
+    }
+    #[test]
+    fn measures_the_card_that_worked() {
+        let sample = |a: u64, b: u64| json!({"free_vram_estimate_bytes":{"a":a,"b":b}});
+        let samples = [sample(100, 900), sample(99, 300), sample(98, 350)];
+        assert_eq!(footprint(&samples), Some((600, 300)));
+        assert_eq!(footprint(&[sample(1, 2)]), None);
+        assert_eq!(footprint(&[]), None);
     }
     #[test]
     fn drops_only_clearly_slower_candidates() {

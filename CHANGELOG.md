@@ -1,5 +1,11 @@
 # Historique
 
+## 0.11.0 — 2026-12-20
+
+- Panneau de réglages : place prise par le modèle sur la carte et en mémoire, températures de jonction et de mémoire de la carte.
+- Vitesse mesurée sur des réponses de 32 à 256 tokens au lieu de 16 : la vitesse en discussion longue était très sous-estimée. Elle n’est plus affichée pour les anciens réglages.
+- Réglage : la place réellement libre sur la carte est mesurée puis utilisée.
+
 ## 0.10.0 — 2026-12-20
 
 - Nouvelle interface : barre latérale, discussion aérée, choix du modèle en tête, panneau de réglages.

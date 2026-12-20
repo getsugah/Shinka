@@ -1,5 +1,11 @@
 # Optimiseur expérimental
 
+## Version 0.11.0
+
+Les premiers tokens d’une réponse sont plus lents : 16 tokens donnaient 25 tokens/s là où 256 en donnent 41 (Qwen4 35B, RX 7800 XT). Criblage : 128 tokens. Préparation et vérification : 64. Mesures : environ six secondes, entre 32 et 256 tokens, dans la limite du contexte. Les débits des versions précédentes ne sont pas comparables ; `sustained` marque les nouveaux.
+
+L’estimation initiale de la place (VRAM libre moins la réserve, moins 10 %) reste prudente. Après le criblage, Layout::grow part de la mémoire relevée pendant un essai et ajoute des experts ou des couches en gardant la réserve plus 512 Mio. Deux répartitions sont agrandies : la plus rapide, et la plus rapide ayant toutes ses couches sur la carte avec des experts en mémoire. Un modèle dense partagé entre carte et processeur est agrandi de la même façon. Une répartition déjà mesurée est jugée sur sa consommation réelle, plus sur l’estimation.
+
 ## Version 0.10.0
 
 Après le criblage, un seul finaliste est gardé par groupe de répartitions voisines (écart d’un dixième des couches au plus) ; un second n’est mesuré que s’il est différent et à moins de 10 % du premier. Les autres servent de réserve si le finaliste échoue en contexte long. Le criblage s’arrête à deux couches près : en dessous, les écarts relevés sur une RX 7800 XT avec Qwen4 35B (moins de 4 %) sont du bruit. Remplissages : 512 et 15018 tokens en rapide, 4096 en plus en approfondi. Au-delà de 16384, tout le contexte est alloué mais le remplissage mesuré reste de 15018 : la vitesse d’un contexte de 128k entièrement rempli n’est pas mesurée.

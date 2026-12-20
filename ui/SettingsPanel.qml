@@ -12,6 +12,13 @@ Rectangle {
     readonly property int wanted: profile ? app.contextOf(profile.model) : 0
     color: S.Theme.card; radius: S.Theme.radiusCard; border.color: S.Theme.line
 
+    // Relevé toutes les deux secondes tant que le modèle tourne et que le panneau est visible.
+    property var live: ({})
+    readonly property bool watching: visible && app.serving && !app.remote
+    onWatchingChanged: if (!watching) live = {}
+    Timer { interval: 2000; repeat: true; triggeredOnStart: true; running: root.watching; onTriggered: root.live = bridge.resources() }
+    function gib(bytes) { return (bytes / 1073741824).toLocaleString(Qt.locale("fr_FR"), "f", 1) }
+
     component Section: S.Label { Layout.topMargin: 10; font.weight: Font.DemiBold }
 
     QQ.ScrollView {
@@ -63,11 +70,16 @@ Rectangle {
             Fact { visible: root.chat.speed > 0; label: "Dernière réponse"; value: Math.round(root.chat.speed) + " tokens/s" }
             Fact { visible: root.chat.reading > 0; label: "Lecture"; value: Math.round(root.chat.reading) + " tokens/s" }
             Fact { visible: !!root.profile && !root.app.remote; label: "Mesurée au réglage"; value: root.profile ? Math.round(root.profile.winner.short_decode_tps) + " tokens/s" : "" }
-            Fact { visible: !!root.profile && !root.app.remote; label: "Discussion longue"; value: root.profile ? Math.round(root.profile.winner.long_decode_tps) + " tokens/s" : "" }
+            Fact { visible: !!root.profile && !root.app.remote && root.profile.winner.sustained === true; label: "Discussion longue"; value: root.profile ? Math.round(root.profile.winner.long_decode_tps) + " tokens/s" : "" }
+
+            Section { visible: root.live.modelVram > 0 || root.live.modelRam > 0; text: "Utilisation" }
+            Fact { visible: root.live.modelVram > 0; label: "Modèle, carte"; value: root.gib(root.live.modelVram || 0) + " sur " + Math.round((root.live.vram || 0) / 1073741824) + " Go" }
+            // À côté de la carte, le moteur seul occupe quelques centaines de Mo.
+            Fact { visible: root.live.modelRam > (root.live.modelVram > 0 ? 536870912 : 0); label: "Modèle, mémoire"; value: root.gib(root.live.modelRam || 0) + " sur " + Math.round((root.live.ram || 0) / 1073741824) + " Go" }
+            Fact { visible: root.live.junction > 0; label: "Jonction · mémoire"; value: Math.round(root.live.junction || 0) + (root.live.memory > 0 ? " · " + Math.round(root.live.memory) : "") + " °C" }
 
             Section { visible: !!root.profile && !root.app.remote; text: "Modèle" }
-            Fact { visible: !!root.profile && !root.app.remote; label: "Calcul"; value: root.profile ? root.app.place(root.profile) : "" }
-            Fact { visible: !!root.profile && !root.app.remote; label: "Réglé pour"; value: root.profile ? root.profile.context / 1024 + "k" : "" }
+            Fact { visible: !!root.profile && !root.app.remote; label: root.profile ? "Réglé pour " + root.profile.context / 1024 + "k" : ""; value: root.profile ? root.app.place(root.profile) : "" }
             S.Button {
                 visible: !!root.profile && !root.app.remote
                 Layout.fillWidth: true; Layout.topMargin: 4

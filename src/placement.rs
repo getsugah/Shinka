@@ -58,14 +58,15 @@ impl Layout {
     pub fn blocks(&self) -> u32 {
         self.weights.len() as u32
     }
-    pub fn fits(&self, c: &Candidate, free: u64) -> bool {
+    /// Weights placed on the card, or nothing if the placement is meaningless.
+    fn weight(&self, c: &Candidate) -> Option<u64> {
         let layers = c.layers;
         if layers == 0 || layers > self.blocks() + 1 || c.cpu_experts > self.blocks() {
-            return false;
+            return None;
         }
         let start = self.blocks().saturating_sub(layers);
         if c.cpu_experts > 0 && c.cpu_experts <= start {
-            return false;
+            return None;
         }
         let mut need = if layers > self.blocks() {
             self.output
@@ -78,7 +79,37 @@ impl Layout {
                 need += expert
             }
         }
-        need <= free
+        Some(need)
+    }
+    pub fn fits(&self, c: &Candidate, free: u64) -> bool {
+        self.weight(c).is_some_and(|need| need <= free)
+    }
+    /// Move more weights to the card, from what a run of `c` really used and left free.
+    pub fn grow(&self, c: &Candidate, used: u64, spare: u64) -> Option<Candidate> {
+        let weight = self.weight(c)?;
+        // Context and buffers, spread over the layers: what one more layer may bring.
+        let extra = used.saturating_sub(weight) / c.layers as u64;
+        let mut best = None;
+        let mut next = c.clone();
+        loop {
+            if next.cpu_experts > 0 {
+                next.cpu_experts -= 1;
+                if next.cpu_experts <= self.blocks().saturating_sub(next.layers) {
+                    next.cpu_experts = 0;
+                }
+            } else {
+                next.layers += 1;
+            }
+            let Some(need) = self.weight(&next) else {
+                break;
+            };
+            let added = (next.layers - c.layers) as u64 * extra;
+            if need.saturating_sub(weight) + added > spare {
+                break;
+            }
+            best = Some(next.clone());
+        }
+        best
     }
     pub fn plan(
         &self,
@@ -139,7 +170,7 @@ impl Layout {
     }
 }
 
-pub fn free_bytes(d: &Value, card: Option<u32>, reserve: u64) -> Option<u64> {
+pub fn available_bytes(d: &Value, card: Option<u32>) -> Option<u64> {
     let reported = d["description"]
         .as_str()?
         .split_once(" MiB, ")?
@@ -149,21 +180,52 @@ pub fn free_bytes(d: &Value, card: Option<u32>, reserve: u64) -> Option<u64> {
         .parse::<u64>()
         .ok()?
         .checked_mul(1 << 20)?;
-    let available = if let Some(card) = card {
+    if let Some(card) = card {
         let root = format!("/sys/class/drm/card{card}/device");
         let total = crate::hardware::number(format!("{root}/mem_info_vram_total"))?;
         let used = crate::hardware::number(format!("{root}/mem_info_vram_used"))?;
-        reported.min(total.saturating_sub(used))
+        Some(reported.min(total.saturating_sub(used)))
     } else {
-        reported
-    };
+        Some(reported)
+    }
+}
+pub fn free_bytes(d: &Value, card: Option<u32>, reserve: u64) -> Option<u64> {
     // Leave additional space for KV, graph buffers and transient allocations.
-    Some(available.saturating_sub(reserve << 20) / 10 * 9)
+    Some(available_bytes(d, card)?.saturating_sub(reserve << 20) / 10 * 9)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn grows_into_measured_space() {
+        let c = |layers, cpu_experts| Candidate {
+            device: "Vulkan0".into(),
+            threads: 8,
+            layers,
+            cpu_experts,
+            cache: Cache::Auto,
+            flash: true,
+        };
+        let moe = Layout {
+            weights: vec![[1, 9]; 8],
+            output: 4,
+            moe: true,
+        };
+        assert_eq!(moe.grow(&c(9, 6), 40, 20), Some(c(9, 4)));
+        assert_eq!(moe.grow(&c(9, 6), 40, 8), None);
+        assert_eq!(moe.grow(&c(9, 6), 40, 500), Some(c(9, 0)));
+        // Experts of the only layers left on the CPU side are not a prefix any more.
+        assert_eq!(moe.grow(&c(4, 5), 40, 9), Some(c(4, 0)));
+        let dense = Layout {
+            weights: vec![[10, 0]; 8],
+            output: 4,
+            moe: false,
+        };
+        // 40 of weights, 20 of context: each new layer costs 15.
+        assert_eq!(dense.grow(&c(4, 0), 60, 31), Some(c(6, 0)));
+        assert_eq!(dense.grow(&c(9, 0), 100, 500), None);
+    }
     #[test]
     fn separates_experts_and_backbone() {
         let l = Layout {
