@@ -1,4 +1,4 @@
-// Discussions enregistrées à gauche, discussion ouverte à droite.
+// Discussion ouverte et ses réglages. La liste des discussions est dans la barre latérale.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQ
@@ -15,13 +15,21 @@ RowLayout {
     property string current: ""     // identifiant enregistré, vide pour une nouvelle discussion
     property string title: ""
     property var saved: []
+    property string search: ""
+    // Dernière réponse : tokens par seconde, tokens produits, lecture, contexte occupé.
+    property real speed: 0
+    property int tokens: 0
+    property real reading: 0
+    property int used: 0
     property int found: -1          // message trouvé par la recherche
     property string removing: ""
+    readonly property string modelName: app.remote ? app.remoteAddress : app.current ? app.nameOf(app.current.model) : "Aucun modèle"
     onUsableChanged: if (usable) input.forceActiveFocus()
 
     // Droits du modèle dans cette discussion : dossier et niveau (1 lecture, 2 sur accord, 3 libre).
     property string folder: ""
     property int access: 0
+    readonly property var levels: ["Lecture", "Sur accord", "Écriture libre"]
     property var wire: []           // échange en cours, avec les outils
     property var queue: []          // outils demandés, à exécuter un par un
     property var call: null
@@ -36,7 +44,7 @@ RowLayout {
         notice = bridge.openFolder(path, level)
         folder = bridge.folder(); access = bridge.access()
     }
-    function refresh() { saved = bridge.discussions(search.text) }
+    function refresh() { saved = bridge.discussions(search) }
     Component.onCompleted: if (!checking) refresh()
     function save() {
         const list = []
@@ -60,17 +68,21 @@ RowLayout {
         bridge.stopChat()
         if (answering) finish("")
     }
+    function keepStats(i) {
+        if (i >= 0 && talk.get(i).role === "assistant" && tokens > 0) talk.setProperty(i, "extra", JSON.stringify({ tps: speed, tokens: tokens, used: used }))
+    }
     function finish(why) {
         bridge.stopTool()
         answering = false; queue = []; call = null; request = null; wire = []
         const i = talk.count - 1
+        keepStats(i)
         if (i >= 0 && talk.get(i).role === "assistant" && !talk.get(i).text && !talk.get(i).thought) talk.remove(i)
         notice = why
         save()
     }
     function clear() {
         leave()
-        talk.clear(); current = ""; title = ""; found = -1
+        talk.clear(); current = ""; title = ""; found = -1; used = 0
         bridge.resetTools(false); setFolder("", 0)
         input.forceActiveFocus()
     }
@@ -81,10 +93,12 @@ RowLayout {
         talk.clear(); notice = ""; current = id; title = d.title; found = match
         view.follow = match < 0
         let read = false
+        used = 0
         bridge.resetTools(false)
         for (const m of d.messages) {
             add(m.role, m.text, m.thought, m.extra)
             if (m.role === "user") bridge.allowLinks(m.text)
+            if (m.role === "assistant" && m.extra) used = JSON.parse(m.extra).used || 0
             if (m.role !== "action") continue
             const about = m.extra ? JSON.parse(m.extra) : {}
             if (about.url) bridge.allowLinks(about.url)
@@ -150,7 +164,12 @@ RowLayout {
                 wire[i].content = "[Contenu retiré faute de place]"
             }
         add("assistant", "")
-        bridge.chat(app.address, app.token, JSON.stringify(tools ? [{ role: "system", content: rules() }].concat(wire) : wire), Math.floor(app.context / 2), tools)
+        tokens = 0
+        const options = {}
+        if (app.thinking === 0) options.reasoning_effort = "none"
+        else if (app.thinking === 1) { options.reasoning_effort = "low"; options.thinking_budget_tokens = 400 }
+        if (app.style !== 1) options.temperature = app.style === 0 ? 0.2 : 1.1
+        bridge.chat(app.address, app.token, JSON.stringify(tools ? [{ role: "system", content: rules() }].concat(wire) : wire), Math.floor(app.context / 2), tools, options)
     }
     function next() {
         if (!queue.length) {
@@ -197,8 +216,10 @@ RowLayout {
     }
     Connections {
         target: bridge
+        function onChatStats(speed, tokens, reading, used) { root.speed = speed; root.tokens = tokens; root.reading = reading; root.used = used }
         function onChatTools(data) {
             if (!root.answering) return
+            root.keepStats(talk.count - 1)
             const calls = JSON.parse(data), i = talk.count - 1, m = talk.get(i)
             calls.forEach((c, n) => { if (!c.id) c.id = "appel" + root.rounds + "_" + n })
             const turn = { role: "assistant", content: m.text, tool_calls: calls }
@@ -222,67 +243,73 @@ RowLayout {
     Connections { target: root.app; function onRemoteChanged() { root.clear() } }
 
     ColumnLayout {
-        Layout.preferredWidth: 220; Layout.maximumWidth: 220; Layout.fillHeight: true
-        spacing: 10
-        S.Button { Layout.fillWidth: true; text: "Nouvelle discussion"; onClicked: { search.text = ""; root.clear() } }
-        S.TextField {
-            id: search
-            Layout.fillWidth: true; placeholder: "Rechercher"
-            onTextChanged: root.refresh()
-            Keys.onEscapePressed: text = ""
-        }
-        S.Caption { visible: !root.saved.length; text: search.text ? "Aucun résultat" : "Aucune discussion" }
-        ListView {
-            id: list
-            Layout.fillWidth: true; Layout.fillHeight: true
-            clip: true; spacing: 2; model: root.saved
-            QQ.ScrollBar.vertical: QQ.ScrollBar { }
-            delegate: Rectangle {
-                id: entry
-                required property var modelData
-                readonly property bool chosen: modelData.id === root.current
-                width: ListView.view.width; height: lines.implicitHeight + 16
-                radius: S.Theme.radiusControl
-                color: chosen ? S.Theme.selection : over.hovered ? S.Theme.hover : "transparent"
-                Accessible.role: Accessible.ListItem
-                Accessible.name: modelData.title
-                HoverHandler { id: over }
-                // Les 38 derniers points sont réservés à la corbeille.
-                TapHandler { onTapped: p => { if (p.position.x < entry.width - 38) root.open(entry.modelData.id, entry.modelData.match) } }
-                Column {
-                    id: lines
-                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 10; rightMargin: over.hovered ? 38 : 10 }
-                    spacing: 2
-                    S.Label { width: parent.width; text: entry.modelData.title; textFormat: Text.PlainText; elide: Text.ElideRight }
-                    S.Caption { visible: text !== ""; width: parent.width; text: entry.modelData.snippet; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2 }
-                    S.Caption { width: parent.width; text: root.when(entry.modelData.updated) + (entry.modelData.model ? " · " + entry.modelData.model : ""); textFormat: Text.PlainText }
-                }
-                S.IconButton {
-                    visible: over.hovered
-                    anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
-                    icon: "trash"; Accessible.name: "Supprimer"
-                    onClicked: root.removing = entry.modelData.id
-                }
-            }
-        }
-    }
-    ColumnLayout {
         Layout.fillWidth: true; Layout.fillHeight: true
         spacing: 12
+    // Modèle utilisé, contexte occupé, réglages.
+    RowLayout {
+        Layout.fillWidth: true; spacing: 10
+        Rectangle {
+            id: model
+            implicitWidth: named.implicitWidth + 20; implicitHeight: 44; radius: S.Theme.radiusControl
+            color: onModel.hovered && !root.app.remote ? S.Theme.hover : "transparent"
+            HoverHandler { id: onModel }
+            TapHandler { enabled: !root.app.remote; onTapped: choices.open() }
+            Accessible.role: Accessible.Button; Accessible.name: "Changer de modèle"
+            RowLayout {
+                id: named
+                anchors.centerIn: parent; spacing: 10
+                Monogram { visible: !!root.app.current && !root.app.remote; implicitWidth: 32; implicitHeight: 32; name: root.modelName; publisher: root.app.current ? root.app.publisherOf(root.app.current.model) : "" }
+                Column {
+                    Row {
+                        spacing: 6
+                        S.Label { text: root.modelName; textFormat: Text.PlainText; font.weight: Font.DemiBold }
+                        S.Glyph { visible: !root.app.remote; width: 10; height: 10; rotation: 180; kind: "up"; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    Row {
+                        spacing: 6
+                        Rectangle { width: 7; height: 7; radius: 3.5; anchors.verticalCenter: parent.verticalCenter; color: root.usable ? S.Theme.success : root.app.serving || root.app.remote ? S.Theme.warning : S.Theme.textDisabled }
+                        S.Caption { text: root.usable ? "Prêt · contexte " + Math.round(root.app.context / 1024) + "k" : root.app.serving || root.app.remote ? "Chargement…" : root.app.current ? "Arrêté" : "À choisir" }
+                    }
+                }
+            }
+            Pop {
+                id: choices
+                y: parent.height + 4
+                entries: root.app.models.filter(m => m.available && root.app.profileOf(m.path)).map(m => ({ icon: "play", label: root.app.displayName(m), selected: !!root.app.current && root.app.current.model === m.path, action: () => { root.stop(); root.app.start(m.path) } }))
+                    .concat([{ icon: "grid", label: "Tous les modèles", action: () => root.app.page = 0 }])
+            }
+        }
+        Item { Layout.fillWidth: true }
+        Column {
+            visible: root.used > 0 && root.app.context > 0
+            spacing: 4
+            S.Caption { text: "Contexte " + (root.used / 1024).toLocaleString(Qt.locale("fr_FR"), "f", 1) + " sur " + Math.round(root.app.context / 1024) + "k" }
+            Rectangle {
+                width: 130; height: 4; radius: 2; color: S.Theme.track
+                Rectangle { width: parent.width * Math.min(1, root.used / Math.max(1, root.app.context)); height: 4; radius: 2; color: root.used > root.app.context * 0.85 ? S.Theme.warning : S.Theme.accent }
+            }
+        }
+        S.Button { visible: root.app.serving; text: "Arrêter"; onClicked: { root.stop(); bridge.host(false, 0, 0, 0) } }
+        S.IconButton { icon: "sliders"; name: root.app.panel ? "Masquer les réglages" : "Réglages"; onClicked: root.app.panel = !root.app.panel }
+    }
     ColumnLayout {
         visible: !talk.count
         Layout.fillWidth: true; Layout.fillHeight: true
         Item { Layout.fillWidth: true; Layout.fillHeight: true }
+        Monogram { Layout.alignment: Qt.AlignHCenter; visible: !!root.app.current && !root.app.remote; implicitWidth: 72; implicitHeight: 72; name: root.modelName; publisher: root.app.current ? root.app.publisherOf(root.app.current.model) : "" }
+        S.PageTitle { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 8; text: root.modelName; textFormat: Text.PlainText }
         S.Caption {
-            Layout.alignment: Qt.AlignHCenter
-            text: root.usable ? "Modèle prêt" : root.app.serving || root.app.remote ? "Chargement du modèle…" : root.app.current ? root.app.nameOf(root.app.current.model) : "Aucun modèle réglé"
+            Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 10
+            visible: !!root.app.current && !root.app.remote
+            text: !root.app.current ? "" : Math.round(root.app.current.winner.short_decode_tps) + " tokens/s · " + root.app.place(root.app.current) + " · contexte " + root.app.contextOf(root.app.current.model) / 1024 + "k"
         }
+        S.Caption { Layout.alignment: Qt.AlignHCenter; visible: !root.usable && (root.app.serving || root.app.remote); text: "Chargement du modèle…" }
         S.Button {
             Layout.alignment: Qt.AlignHCenter
             visible: !root.app.serving && !root.app.remote
             primary: true; enabled: !root.app.busy
             text: root.app.current ? "Démarrer" : "Choisir un modèle"
-            onClicked: if (root.app.current) root.app.start(root.app.active); else root.app.page = 0
+            onClicked: if (root.app.current) root.app.start(root.app.current.model); else root.app.page = 0
         }
         Item { Layout.fillHeight: true }
     }
@@ -306,7 +333,9 @@ RowLayout {
             readonly property var about: role === "action" && extra ? JSON.parse(extra) : ({})
             readonly property bool mine: role === "user"
             readonly property bool writing: root.answering && !root.call && role === "assistant" && index === talk.count - 1
-            width: ListView.view.width
+            width: Math.min(780, ListView.view.width - 16)
+            x: (ListView.view.width - width) / 2
+            readonly property var stats: role === "assistant" && extra ? JSON.parse(extra) : ({})
             implicitHeight: role === "action" ? did.implicitHeight : bubble.height
             // Ce que le modèle a fait : fichier, recherche ou page.
             RowLayout {
@@ -339,13 +368,13 @@ RowLayout {
                 anchors.right: line.mine ? parent.right : undefined
                 anchors.rightMargin: 12
                 width: line.mine ? Math.min(line.width * 0.75, Math.ceil(body.implicitWidth) + 30) : line.width - 12
-                height: column.implicitHeight + (line.text || line.writing ? 20 : 0)
+                height: column.implicitHeight + (line.mine ? 20 : 4)
                 radius: S.Theme.radiusCard
-                color: line.mine ? S.Theme.selection : line.text || line.writing ? S.Theme.card : "transparent"
+                color: line.mine ? S.Theme.selection : "transparent"
                 border.width: line.index === root.found ? 2 : 0; border.color: S.Theme.accent
                 ColumnLayout {
                     id: column
-                    anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 14; topMargin: line.text || line.writing ? 10 : 0 }
+                    anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 14; topMargin: line.mine ? 10 : 0 }
                     spacing: 6
                     S.Caption {
                         id: thinking
@@ -362,10 +391,19 @@ RowLayout {
                         readOnly: true; selectByMouse: true; wrapMode: TextEdit.Wrap
                         textFormat: line.mine || line.writing ? TextEdit.PlainText : TextEdit.MarkdownText
                         text: line.text
+                        readonly property bool rich: textFormat === TextEdit.MarkdownText
+                        onRichChanged: if (rich) Qt.callLater(() => bridge.airy(textDocument))
+                        Component.onCompleted: if (rich) bridge.airy(textDocument)
                         color: S.Theme.text; selectionColor: S.Theme.selection; selectedTextColor: S.Theme.selectionText
                         font.family: S.Theme.font; font.pixelSize: S.Theme.fontBody + 1
                         onLinkActivated: link => bridge.openLink(link)
                         onLinkHovered: link => root.link = link
+                    }
+                    S.Caption {
+                        readonly property bool live: line.writing && root.tokens > 1
+                        visible: !line.mine && (live || (line.text !== "" && !!line.stats.tps))
+                        text: live ? Math.round(root.speed) + " tokens/s · " + root.tokens + " tokens" : line.stats.tps ? Math.round(line.stats.tps) + " tokens/s · " + line.stats.tokens + " tokens" : ""
+                        color: live ? S.Theme.accent : S.Theme.textSecondary
                     }
                 }
             }
@@ -379,7 +417,7 @@ RowLayout {
         S.Button {
             visible: !root.app.serving && !root.app.remote
             text: root.app.current ? "Démarrer" : "Choisir un modèle"; enabled: !root.app.busy
-            onClicked: if (root.app.current) root.app.start(root.app.active); else root.app.page = 0
+            onClicked: if (root.app.current) root.app.start(root.app.current.model); else root.app.page = 0
         }
     }
     S.Caption { visible: root.link !== ""; Layout.fillWidth: true; text: root.link; textFormat: Text.PlainText; elide: Text.ElideMiddle }
@@ -425,59 +463,68 @@ RowLayout {
         }
     }
     S.Caption { visible: root.notice !== ""; Layout.fillWidth: true; text: root.notice; textFormat: Text.PlainText; color: S.Theme.warning }
-    RowLayout {
-        visible: !root.app.remote
-        Layout.fillWidth: true; spacing: 8
-        S.Button { visible: !root.folder; enabled: !root.answering; text: "Ouvrir un dossier au modèle…"; onClicked: picker.open() }
-        S.Caption { visible: root.folder !== ""; Layout.maximumWidth: 130; text: root.folder.split("/").pop(); textFormat: Text.PlainText; elide: Text.ElideMiddle }
-        S.Segmented {
-            visible: root.folder !== ""
-            options: ["Lecture", "Sur accord", "Écriture libre"]; segmentWidth: 88; name: "Droits sur le dossier"
-            currentIndex: Math.max(0, root.access - 1)
-            onActivated: i => { bridge.setAccess(i + 1); root.access = bridge.access(); currentIndex = Qt.binding(() => Math.max(0, root.access - 1)); if (talk.count) root.save() }
-        }
-        S.IconButton { visible: root.folder !== ""; enabled: !root.answering; icon: "close"; name: "Retirer le dossier"; onClicked: { root.setFolder("", 0); if (talk.count) root.save() } }
-        Item { Layout.fillWidth: true }
-        S.Caption { text: "Internet" }
-        S.Switch { checked: bridge.internet; Accessible.name: "Internet"; onToggled: on => bridge.internet = on }
-    }
     FolderDialog {
         id: picker
         title: "Dossier ouvert au modèle"
         onAccepted: { root.setFolder(bridge.localPath(selectedFolder), 1); if (talk.count) root.save() }
     }
-    RowLayout {
-        Layout.fillWidth: true; spacing: 8
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: Math.min(140, Math.max(40, input.implicitHeight))
-            radius: S.Theme.radiusControl; color: S.Theme.field
-            border.color: input.activeFocus ? S.Theme.accent : S.Theme.border
-            QQ.ScrollView {
-                anchors.fill: parent
-                QQ.TextArea {
-                    id: input
-                    placeholderText: "Message"
-                    placeholderTextColor: S.Theme.placeholder
-                    wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText
-                    leftPadding: 12; rightPadding: 12; topPadding: 11; bottomPadding: 11
-                    color: S.Theme.text; selectionColor: S.Theme.selection
-                    font.family: S.Theme.font; font.pixelSize: S.Theme.fontBody + 1
-                    background: null
-                    Keys.onPressed: e => {
-                        if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !(e.modifiers & Qt.ShiftModifier)) { root.send(); e.accepted = true }
-                    }
+    Rectangle {
+        Layout.alignment: Qt.AlignHCenter; Layout.fillWidth: true; Layout.maximumWidth: 800
+        implicitHeight: Math.min(150, Math.max(44, input.implicitHeight)) + 44
+        radius: 16; color: S.Theme.field
+        border.color: input.activeFocus ? S.Theme.accent : S.Theme.border
+        QQ.ScrollView {
+            anchors { left: parent.left; right: parent.right; top: parent.top; bottom: tools.top; leftMargin: 4; rightMargin: 4 }
+            QQ.TextArea {
+                id: input
+                placeholderText: "Message"
+                placeholderTextColor: S.Theme.placeholder
+                wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText
+                leftPadding: 12; rightPadding: 12; topPadding: 12; bottomPadding: 6
+                color: S.Theme.text; selectionColor: S.Theme.selection
+                font.family: S.Theme.font; font.pixelSize: S.Theme.fontBody + 1
+                background: null
+                Keys.onPressed: e => {
+                    if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !(e.modifiers & Qt.ShiftModifier)) { root.send(); e.accepted = true }
                 }
             }
         }
-        S.Button {
-            Layout.alignment: Qt.AlignBottom; Layout.bottomMargin: 4
-            text: root.answering ? "Interrompre" : "Envoyer"; primary: !root.answering
-            enabled: root.answering || (root.usable && input.text.trim() !== "")
-            onClicked: root.answering ? root.stop() : root.send()
+        RowLayout {
+            id: tools
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
+            height: 30; spacing: 6
+            Chip {
+                id: folderChip
+                visible: !root.app.remote
+                icon: "folder"; active: root.folder !== ""; enabled: !root.answering
+                text: root.folder ? root.folder.split("/").pop().slice(0, 24) + " · " + root.levels[root.access - 1] : "Dossier"
+                onClicked: root.folder ? rights.open() : picker.open()
+                Pop {
+                    id: rights
+                    y: -implicitHeight - 6
+                    entries: root.levels.map((label, i) => ({ icon: ["search", "info", "brush"][i], label: label, selected: root.access === i + 1, action: () => { bridge.setAccess(i + 1); root.access = bridge.access(); if (talk.count) root.save() } }))
+                        .concat([{ icon: "folder", label: "Changer de dossier…", action: () => picker.open() }, { icon: "close", label: "Retirer le dossier", action: () => { root.setFolder("", 0); if (talk.count) root.save() } }])
+                }
+            }
+            Chip { visible: !root.app.remote; icon: "network"; text: "Internet"; active: bridge.internet; enabled: !root.answering; onClicked: bridge.internet = !bridge.internet }
+            Chip {
+                icon: "star"; text: "Réflexion : " + ["sans", "courte", "libre"][root.app.thinking]; active: root.app.thinking > 0
+                onClicked: root.app.thinking = (root.app.thinking + 1) % 3
+            }
+            Item { Layout.fillWidth: true }
+            Rectangle {
+                readonly property bool can: root.answering || (root.usable && input.text.trim() !== "")
+                implicitWidth: 30; implicitHeight: 30; radius: 15
+                color: can ? S.Theme.accent : S.Theme.control
+                Accessible.role: Accessible.Button; Accessible.name: root.answering ? "Interrompre" : "Envoyer"
+                S.Glyph { visible: !root.answering; anchors.centerIn: parent; kind: "up"; ink: parent.can ? S.Theme.accentText : S.Theme.textDisabled }
+                Rectangle { visible: root.answering; anchors.centerIn: parent; width: 10; height: 10; radius: 2; color: S.Theme.accentText }
+                TapHandler { enabled: parent.can; onTapped: root.answering ? root.stop() : root.send() }
+            }
         }
     }
     }
+    SettingsPanel { visible: root.app.panel; Layout.preferredWidth: 268; Layout.fillHeight: true; app: root.app; chat: root }
 
     QQ.Dialog {
         id: confirm

@@ -21,6 +21,8 @@ MODELES = [
     ("qwen3.5-4b", "Qwen3.5 4B", "Alibaba", "Le plus léger. Réponses plus simples.",
      "unsloth/Qwen3.5-4B-GGUF", ["Qwen3.5-4B-Q4_K_M"]),
 ]
+# Modèles à experts : restent rapides quand ils débordent de la carte graphique.
+EXPERTS = {"qwen4-35b", "gemma-4-26b", "gpt-oss-20b"}
 sortie = []
 for ident, nom, editeur, resume, depot, versions in MODELES:
     with urllib.request.urlopen(f"https://huggingface.co/api/models/{depot}?blobs=true") as r:
@@ -35,6 +37,6 @@ for ident, nom, editeur, resume, depot, versions in MODELES:
             raise SystemExit(f"{depot} : {v} absent")
         choix.append({"name": v.split("/")[-1], "bytes": sum(fichiers[n]["size"] for n in noms),
                       "files": [{"path": n, "bytes": fichiers[n]["size"], "sha256": fichiers[n]["lfs"]["sha256"]} for n in noms]})
-    sortie.append({"id": ident, "name": nom, "publisher": editeur, "summary": resume, "license": "Apache 2.0",
+    sortie.append({"id": ident, "name": nom, "publisher": editeur, "summary": resume, "moe": ident in EXPERTS, "license": "Apache 2.0",
                    "repo": depot, "revision": infos["sha"], "variants": sorted(choix, key=lambda c: -c["bytes"])})
 pathlib.Path(__file__).with_name("catalogue.json").write_text(json.dumps(sortie, ensure_ascii=False, indent=1) + "\n")

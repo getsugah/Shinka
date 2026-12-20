@@ -31,7 +31,7 @@ pub struct Options {
     progress: bool,
     #[arg(long)]
     model: PathBuf,
-    #[arg(long,default_value_t=16384,value_parser=clap::value_parser!(u32).range(256..=16384))]
+    #[arg(long,default_value_t=16384,value_parser=clap::value_parser!(u32).range(256..=131072))]
     context: u32,
     #[arg(long, default_value = "quick")]
     depth: Depth,
@@ -47,15 +47,16 @@ pub struct Options {
 }
 const TOKENS: u32 = 16;
 const TEXT:&str=" Once upon a time, the little girl went home. She found a blue book in the garden and read it to her friends.";
+// The whole context is allocated by every trial. Filling more than 15000 tokens would take
+// minutes per trial without changing the ranking.
 fn levels(context: u32, deep: bool) -> Vec<u32> {
-    let last = (context * 11 / 12).min(context - 40);
+    let filled = context.min(16384);
+    let last = (filled * 11 / 12).min(filled - 40);
     let first = (context / 4).min(512);
     let mut sizes = vec![first];
     if deep {
-        for n in [2048, 4096, 8192, 12288] {
-            if n < last && n > first {
-                sizes.push(n)
-            }
+        if last > 8192 {
+            sizes.push(4096)
         }
         if sizes.len() == 1 {
             sizes.push(context / 2)
@@ -182,6 +183,10 @@ struct Session<'a> {
     activity: Vec<Value>,
     /// The last candidate failed, rather than being dropped for its speed.
     failed: bool,
+    /// Placements tried only if every finalist fails on a long context.
+    reserve: Vec<Candidate>,
+    /// Estimated number of trials, for the progress bar.
+    expected: u32,
     search: Search<'a>,
     prompts: Vec<(String, u32)>,
 }
@@ -339,36 +344,30 @@ impl Session<'_> {
                     }
                 }
             }
-            last = step == 1 || !deep;
-            if last {
-                if self.search.probe["kv_host"] == true {
-                    add(Candidate {
-                        cache: Cache::Host,
-                        ..best.clone()
-                    })
-                }
-                if self.search.layout.can_q8
-                    && self.search.probe["kv_types"] == true
-                    && self.search.probe["q8_key"] == true
-                {
-                    add(Candidate {
-                        cache: Cache::Q8Key,
-                        ..best.clone()
-                    })
-                }
+            // Below two layers, differences are measurement noise.
+            last = step <= 2 || !deep;
+            if last && self.search.probe["kv_host"] == true {
+                add(Candidate {
+                    cache: Cache::Host,
+                    ..best.clone()
+                })
             }
             step = (step / 2).max(1);
         }
-        // Quantized keys are measured but excluded until a quality comparison is available.
-        valid.retain(|(c, _)| c.cache != Cache::Q8Key);
         valid.sort_by(|a, b| b.1.total_cmp(&a.1));
-        let mut finalists: Vec<_> = valid
+        let mut finalists = finalists(&valid, self.search.layout.blocks());
+        self.reserve = valid
             .iter()
-            .take(if deep { 3 } else { 2 })
             .map(|(c, _)| c.clone())
+            .filter(|c| !finalists.contains(c))
+            .take(3)
             .collect();
         // Keep a matched pair for the long-context cache comparison.
-        if let Some((host, _)) = valid.iter().find(|(c, _)| c.cache == Cache::Host) {
+        let fastest = valid.first().map_or(0., |v| v.1);
+        if let Some((host, _)) = valid
+            .iter()
+            .find(|(c, speed)| c.cache == Cache::Host && *speed >= 0.6 * fastest)
+        {
             for cache in [Cache::Auto, Cache::Host] {
                 let c = Candidate {
                     cache,
@@ -389,7 +388,7 @@ impl Session<'_> {
         if s.opts.progress {
             eprintln!(
                 "{}",
-                json!({"stage":stage,"trial":self.ordinal+1,"parameters":c.json(),"prompt":expected})
+                json!({"stage":stage,"trial":self.ordinal+1,"expected":self.expected.max(self.ordinal+2),"parameters":c.json(),"prompt":expected})
             );
         }
         let now = Instant::now();
@@ -425,6 +424,12 @@ impl Session<'_> {
                 None
             }
         };
+        if s.opts.progress {
+            eprintln!(
+                "{}",
+                json!({"stage":"result","trial":self.ordinal+1,"parameters":c.json(),"prompt":expected,"decode_tps":data["decode_tps"],"prompt_tps":data["prompt_tps"]})
+            );
+        }
         if stage == "measurement" || stage == "screen" {
             self.activity.push(json!({"candidate":c.json(),"stage":stage,"prompt_tokens":expected,"decode_tps":data["decode_tps"],"prompt_tps":data["prompt_tps"],"activity":data["activity"],"wall_ms":data["wall_ms"]}));
         }
@@ -473,13 +478,25 @@ impl Session<'_> {
     fn rank(&mut self, candidates: Vec<Candidate>) -> Result<Value> {
         let mut passed = vec![];
         let mut rejected = vec![];
+        let deep = self.search.opts.depth == Depth::Deep;
+        let each = 1 + self.prompts.len() as u32 * if deep { 2 } else { 1 };
         let candidates = if self.search.layout.moe {
+            self.expected = candidates.len() as u32 + if deep { 10 } else { 4 } + each + 1;
             self.screen(candidates, &mut rejected)?
         } else {
             candidates
         };
+        // Slower devices are usually dropped right after their warmup.
+        self.expected = self.ordinal + each + candidates.len() as u32;
         let mut queue = std::collections::VecDeque::from(candidates);
-        while let Some(c) = queue.pop_front() {
+        loop {
+            let Some(c) = queue.pop_front() else {
+                if passed.is_empty() && !self.reserve.is_empty() {
+                    queue.extend(self.reserve.drain(..));
+                    continue;
+                }
+                break;
+            };
             if !self.fits_now(&c)? {
                 rejected.push(c.json());
                 continue;
@@ -497,7 +514,7 @@ impl Session<'_> {
                 }
             }
         }
-        let mut refine = self.search.opts.depth == Depth::Deep && !self.search.layout.moe;
+        let mut refine = deep && !self.search.layout.moe;
         // Recompute the normalization after adding or disqualifying a finalist.
         let (maxima, comparison) = loop {
             if passed.is_empty() {
@@ -511,7 +528,8 @@ impl Session<'_> {
             }
             passed.sort_by(|a, b| balanced(b.1, max).total_cmp(&balanced(a.1, max)));
             let best = &passed[0].0;
-            if refine {
+            // Threads barely matter once every layer is on the card.
+            if refine && best.layers <= self.search.layout.blocks() {
                 refine = false;
                 let available = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
                 let mut next = best.clone();
@@ -546,7 +564,8 @@ impl Session<'_> {
         let mut rows = vec![];
         for (c, v) in passed {
             let score = balanced(v, maxima);
-            rows.push(json!({"parameters":c.json(),"score":score,"short_decode_tps":v[0],"long_decode_tps":v[1],"prompt_tps":v[2]}));
+            let partial = c.layers > 0 && c.layers <= self.search.layout.blocks();
+            rows.push(json!({"parameters":c.json(),"partial":partial,"score":score,"short_decode_tps":v[0],"long_decode_tps":v[1],"prompt_tps":v[2]}));
         }
 
         Ok(json!({
@@ -560,6 +579,26 @@ impl Session<'_> {
             "winner":rows[0],"ranking":rows,"rejected":rejected
         }))
     }
+}
+// Neighbours of the fastest placement only differ by noise: one of them is enough.
+fn finalists(valid: &[(Candidate, f64)], blocks: u32) -> Vec<Candidate> {
+    let Some((best, speed)) = valid.first() else {
+        return vec![];
+    };
+    let near = (blocks / 10).max(2);
+    let close = |a: &Candidate| {
+        a.cache == best.cache
+            && a.flash == best.flash
+            && a.layers.abs_diff(best.layers) <= near
+            && a.cpu_experts.abs_diff(best.cpu_experts) <= near
+    };
+    let second = valid
+        .iter()
+        .find(|(c, s)| c.cache == best.cache && !close(c) && *s >= 0.9 * speed);
+    std::iter::once(best)
+        .chain(second.map(|(c, _)| c))
+        .cloned()
+        .collect()
 }
 // Filling the context of a large model on CPU alone takes many minutes for a foregone result.
 // Generation does not speed up as the context fills: the warmup bounds the score it could reach.
@@ -641,6 +680,8 @@ pub fn run(engine: &Llama, mut opts: Options) -> Result<Value> {
             ordinal: 0,
             activity: vec![],
             failed: false,
+            reserve: vec![],
+            expected: 1,
             search,
             prompts,
         }
@@ -693,8 +734,9 @@ mod tests {
     }
     #[test]
     fn fills_fit_context() {
-        assert_eq!(levels(16384, true), [512, 2048, 4096, 8192, 12288, 15018]);
-        for ctx in [256, 512, 1024, 2048, 4096, 8192, 16384] {
+        assert_eq!(levels(16384, true), [512, 4096, 15018]);
+        assert_eq!(levels(131072, true), [512, 4096, 15018]);
+        for ctx in [256, 512, 1024, 2048, 4096, 8192, 16384, 131072] {
             for deep in [false, true] {
                 let sizes = levels(ctx, deep);
                 assert!(sizes.windows(2).all(|s| s[1] > s[0]));
@@ -717,6 +759,35 @@ mod tests {
         assert!(!hopeless([900., 30.], &passed));
         assert!(!hopeless([50., 45.], &passed));
         assert!(!hopeless([50., 6.], &[]));
+    }
+    #[test]
+    fn neighbours_are_measured_once() {
+        // Placements and speeds recorded on an RX 7800 XT with Qwen4 35B.
+        let valid: Vec<_> = [
+            (42, 14, 45.5),
+            (41, 15, 43.4),
+            (42, 16, 41.9),
+            (42, 17, 41.5),
+            (42, 19, 40.5),
+            (37, 17, 36.6),
+        ]
+        .map(|(layers, cpu_experts, speed)| {
+            let c = Candidate {
+                device: "Vulkan0".into(),
+                threads: 8,
+                layers,
+                cpu_experts,
+                cache: Cache::Auto,
+                flash: true,
+            };
+            (c, speed)
+        })
+        .into();
+        assert_eq!(finalists(&valid, 41), [valid[0].0.clone()]);
+        let mut close = valid.clone();
+        close[5].1 = 45.;
+        assert_eq!(finalists(&close, 41).len(), 2);
+        assert!(finalists(&[], 41).is_empty());
     }
     #[test]
     fn balanced_rewards_long_context() {

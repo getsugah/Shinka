@@ -45,6 +45,9 @@ pub struct Options {
     /// Retenir ce profil pour les prochains démarrages
     #[arg(long)]
     activate: bool,
+    /// Contexte plus court que celui du réglage
+    #[arg(long,value_parser=clap::value_parser!(u32).range(256..))]
+    context: Option<u32>,
     #[arg(long)]
     token_file: Option<PathBuf>,
     #[arg(long, requires = "tls_key")]
@@ -154,9 +157,38 @@ fn payload(mut data: Value, chat: bool, context: u32) -> Http<Value> {
         "presence_penalty",
         if chat { "messages" } else { "prompt" },
         if chat { "tools" } else { "prompt" },
+        if chat { "reasoning_effort" } else { "prompt" },
+        if chat {
+            "thinking_budget_tokens"
+        } else {
+            "prompt"
+        },
+        "timings_per_token",
     ];
     if map.keys().any(|k| !allowed.contains(&k.as_str())) {
         return Err(bad);
+    }
+    // Kept narrow: the template itself cannot be changed by a client.
+    if map
+        .get("reasoning_effort")
+        .is_some_and(|v| !matches!(v.as_str(), Some("none" | "low" | "medium" | "high")))
+        || map
+            .get("thinking_budget_tokens")
+            .is_some_and(|v| !v.is_u64())
+        || map
+            .get("timings_per_token")
+            .is_some_and(|v| !v.is_boolean())
+    {
+        return Err(bad);
+    }
+    if map.get("reasoning_effort").is_some_and(|v| v == "none") {
+        map.insert(
+            "chat_template_kwargs".into(),
+            json!({"enable_thinking":false}),
+        );
+        // Templates without this switch (gpt-oss) need an empty budget.
+        map.insert("reasoning_effort".into(), json!("low"));
+        map.insert("thinking_budget_tokens".into(), json!(0));
     }
     if chat {
         let msgs = map.get("messages").and_then(Value::as_array).ok_or(bad)?;
@@ -276,7 +308,13 @@ fn security(o: &Options) -> Result<(Option<TlsAcceptor>, Option<Arc<String>>)> {
 pub fn serve(engine: Llama, o: Options) -> Result<Value> {
     let (tls, key) = security(&o)?;
     let guard = Store::open()?.lock_benchmark()?;
-    let loaded = Loaded::load(&engine, o.profile)?;
+    let mut loaded = Loaded::load(&engine, o.profile)?;
+    if let Some(n) = o.context {
+        if n > loaded.context {
+            return Err("contexte supérieur à celui du réglage, relancer optimize".into());
+        }
+        loaded.context = n;
+    }
     if o.activate {
         loaded.activate()?;
     }
@@ -408,6 +446,8 @@ mod tests {
             json!({"messages":[{"role":"user","content":"Hi"}],"tools":[{"type":"mcp"}]}),
             json!({"messages":[{"role":"user","content":"Hi","tool_calls":[]}]}),
             json!({"messages":[{"role":"tool","content":"Hi"}]}),
+            json!({"messages":[{"role":"user","content":"Hi"}],"chat_template_kwargs":{"x":1}}),
+            json!({"messages":[{"role":"user","content":"Hi"}],"reasoning_effort":"max"}),
             json!({"prompt":"Hi","messages":[{"role":"user","content":"Hi"}],"tools":[]}),
             json!({"messages":[{"role":"user","content":"Hi"}],"model":"/tmp/other.gguf"}),
             json!({"messages":[{"role":"user","content":"Hi"}],"max_tokens":-1}),
@@ -422,6 +462,10 @@ mod tests {
             {"role":"assistant","content":"","reasoning_content":"R","tool_calls":[{"id":"1","type":"function","function":{"name":"read_file","arguments":"{}"}}]},
             {"role":"tool","tool_call_id":"1","content":"text"}]});
         assert!(payload(body.clone(), true, 512).is_ok());
+        let plain = json!({"messages":[{"role":"user","content":"Hi"}],"reasoning_effort":"none","timings_per_token":true});
+        let plain = payload(plain, true, 512).unwrap();
+        assert_eq!(plain["chat_template_kwargs"]["enable_thinking"], false);
+        assert_eq!(plain["thinking_budget_tokens"], 0);
         assert!(payload(json!({"prompt":"Hi","tools":body["tools"]}), false, 512).is_err());
     }
     #[test]

@@ -303,16 +303,7 @@ impl Llama {
                 args.extend(["--n-cpu-moe", &prefix]);
             }
             if probe["kv_types"] == true {
-                args.extend([
-                    "--cache-type-k",
-                    if c.cache == Cache::Q8Key {
-                        "q8_0"
-                    } else {
-                        "f16"
-                    },
-                    "--cache-type-v",
-                    "f16",
-                ]);
+                args.extend(["--cache-type-k", "f16", "--cache-type-v", "f16"]);
             }
             if c.cache == Cache::Host {
                 args.push("--no-kv-offload")
@@ -323,9 +314,6 @@ impl Llama {
         }
         let (out, log) = self.call(&args, timeout, monitor)?;
         if let Some((c, _)) = tuning {
-            if c.cache == Cache::Q8Key && !log.contains("K (q8_0)") {
-                return Err("cache K q8_0 non confirmé".into());
-            }
             if c.cache == Cache::Host
                 && (!log.contains("CPU KV buffer size")
                     || log.contains(&format!("{device} KV buffer size")))

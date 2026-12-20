@@ -24,6 +24,7 @@ struct Entry {
     publisher: String,
     summary: String,
     license: String,
+    moe: bool,
     repo: String,
     revision: String,
     variants: Vec<Variant>,
@@ -163,7 +164,7 @@ pub fn list(engine: &Llama) -> Result<Value> {
         let suggested = fit == Fit::Ideal && !recommended;
         recommended |= suggested;
         rows.push((fit, json!({
-            "id":e.id,"name":e.name,"publisher":e.publisher,"summary":e.summary,"license":e.license,
+            "id":e.id,"name":e.name,"publisher":e.publisher,"summary":e.summary,"moe":e.moe,"license":e.license,
             "variant":v.name,"bytes":v.bytes,"fit":fit,"recommended":suggested,"installed":installed,
             "received":received,"space":installed || v.bytes.saturating_sub(received) + GIB <= space
         })));

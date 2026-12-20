@@ -1,5 +1,15 @@
 # Historique
 
+## 0.10.0 — 2026-12-20
+
+- Nouvelle interface : barre latérale, discussion aérée, choix du modèle en tête, panneau de réglages.
+- Réglages : contexte de 4k à 128k selon le modèle, réflexion sans, courte ou libre, réponses précises, normales ou créatives.
+- Vitesse affichée pendant et sous chaque réponse, place occupée dans le contexte.
+- Écran de réglage en cours : avancement, meilleure vitesse, mémoire occupée, comparaison.
+- Réglage plus court : les répartitions voisines ne sont plus mesurées plusieurs fois, deux remplissages de moins en mode approfondi, cache quantifié retiré (il n’était jamais retenu).
+- `serve --context` pour un contexte plus court que celui du réglage. `optimize` accepte jusqu’à 131072.
+- Correction : un message envoyé juste après un changement de modèle pouvait être perdu.
+
 ## 0.9.0 — 2026-12-20
 
 - Dossier ouvert au modèle, pour chaque discussion : lecture, écriture sur accord ou écriture libre. Modification montrée avant l’accord, copie de l’ancienne version, bouton Annuler. Ni suppression, ni commande, ni sortie du dossier.

@@ -1,5 +1,11 @@
 # Optimiseur expérimental
 
+## Version 0.10.0
+
+Après le criblage, un seul finaliste est gardé par groupe de répartitions voisines (écart d’un dixième des couches au plus) ; un second n’est mesuré que s’il est différent et à moins de 10 % du premier. Les autres servent de réserve si le finaliste échoue en contexte long. Le criblage s’arrête à deux couches près : en dessous, les écarts relevés sur une RX 7800 XT avec Qwen4 35B (moins de 4 %) sont du bruit. Remplissages : 512 et 15018 tokens en rapide, 4096 en plus en approfondi. Au-delà de 16384, tout le contexte est alloué mais le remplissage mesuré reste de 15018 : la vitesse d’un contexte de 128k entièrement rempli n’est pas mesurée.
+
+--progress émet aussi le résultat de chaque essai et une estimation du nombre total d’essais.
+
 ## Version 0.7.0
 
 Les candidats GPU passent en premier. Après sa chauffe, un candidat est abandonné si un autre le dépasse partout et si son score ne peut plus atteindre 0,6 fois celui-ci (la génération n’accélère pas quand le contexte se remplit). Un candidat GPU en échec est repris avec --flash-attn off ; le champ flash_attention du profil est appliqué par run et serve. Le moteur est lancé avec LC_ALL=C.UTF-8, ses mesures étant lues dans son journal.

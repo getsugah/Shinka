@@ -8,6 +8,7 @@ ColumnLayout {
     id: root
     required property var app
     spacing: 12
+    S.PageTitle { text: "Avancé" }
     S.Title { text: "Serveur distant" }
     RowLayout {
         Layout.fillWidth: true

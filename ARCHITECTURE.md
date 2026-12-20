@@ -49,7 +49,7 @@ Les deltas pswpin, pswpout et pgmajfault de /proc/vmstat concernent toute la mac
 
 catalogue/catalogue.json est inclus dans le binaire : dépôt, révision figée, tailles et SHA-256. src/catalog.rs choisit la plus grande version qui tient dans la carte, à défaut la plus petite, et télécharge avec curl en HTTPS. La mémoire vidéo est celle annoncée par le moteur : une carte sans pilote utilisable ne compte pas. L’estimation ignore le contexte et les autres applications ; le réglage, lui, mesure la mémoire réellement libre.
 
-ui/Main.qml garde l’état commun, une page par fichier. ui/discussions.h enregistre chaque discussion dans un fichier JSON, à l’envoi d’un message et à la fin de la réponse, et fait la recherche. La réflexion est enregistrée mais exclue de la recherche. La discussion ouverte est envoyée entière à chaque message et raccourcie par le début quand elle dépasse la moitié du contexte. Les réponses sont affichées en Markdown ; le moteur QML n’a aucun accès réseau, pour qu’une réponse ne puisse pas charger d’image distante.
+ui/Main.qml garde l’état commun, une page par fichier. TunePage.qml n’affiche que des valeurs mesurées. ui/discussions.h enregistre chaque discussion dans un fichier JSON, à l’envoi d’un message et à la fin de la réponse, et fait la recherche. La réflexion est enregistrée mais exclue de la recherche. La discussion ouverte est envoyée entière à chaque message et raccourcie par le début quand elle dépasse la moitié du contexte. Les réponses sont affichées en Markdown ; le moteur QML n’a aucun accès réseau, pour qu’une réponse ne puisse pas charger d’image distante.
 
 ## Outils du modèle (0.9.0)
 

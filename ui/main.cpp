@@ -15,8 +15,13 @@
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlNetworkAccessManagerFactory>
+#include <QQuickTextDocument>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTextBlock>
+#include <QTextCursor>
+#include <QTextDocument>
+#include <QTextList>
 #include <QTimer>
 #include <unistd.h>
 
@@ -107,11 +112,11 @@ class Bridge : public QObject {
       pending.remove(0, end + 1);
       if (!line.startsWith("data:"))
         continue;
-      const auto choice = QJsonDocument::fromJson(line.mid(5).trimmed())
-                              .object()["choices"]
-                              .toArray()
-                              .at(0)
-                              .toObject();
+      const auto event = QJsonDocument::fromJson(line.mid(5).trimmed()).object();
+      if (const auto t = event["timings"].toObject(); !t.isEmpty())
+        emit chatStats(t["predicted_per_second"].toDouble(), t["predicted_n"].toInt(), t["prompt_per_second"].toDouble(),
+                       t["cache_n"].toInt() + t["prompt_n"].toInt() + t["predicted_n"].toInt());
+      const auto choice = event["choices"].toArray().at(0).toObject();
       const auto delta = choice["delta"].toObject();
       text += delta["content"].toString();
       thought += delta["reasoning_content"].toString();
@@ -237,10 +242,12 @@ public:
       task.terminate();
   }
   // profile 0 : celui déjà actif.
-  Q_INVOKABLE void host(bool start, int port, int profile) {
+  Q_INVOKABLE void host(bool start, int port, int profile, int context) {
     QStringList args{"serve", "--port", QString::number(port)};
     if (profile > 0)
       args << "--profile" << QString::number(profile) << "--activate";
+    if (context > 0)
+      args << "--context" << QString::number(context);
     if (start && server.state() == QProcess::NotRunning)
       server.start(cli(), args);
     else if (!start && ownsServer)
@@ -265,7 +272,7 @@ public:
   // messages : conversation entière, la réponse arrive par chatText puis chatDone.
   // tools : proposer au modèle les fichiers et Internet, selon les droits donnés.
   Q_INVOKABLE void chat(QString base, QString token, QString messages,
-                        int limit, bool tools) {
+                        int limit, bool tools, QVariantMap options) {
     const QUrl url(base.trimmed());
     if (const auto error = check(url, token); !error.isEmpty()) {
       emit chatDone(false, error);
@@ -280,7 +287,10 @@ public:
         {"model", "shinka"},
         {"messages", QJsonDocument::fromJson(messages.toUtf8()).array()},
         {"max_tokens", limit},
-        {"stream", true}};
+        {"stream", true},
+        {"timings_per_token", true}};
+    for (auto it = options.cbegin(); it != options.cend(); ++it)
+      body[it.key()] = QJsonValue::fromVariant(it.value());
     if (const auto list = available(); tools && !list.isEmpty())
       body["tools"] = list;
     pending.clear();
@@ -325,6 +335,39 @@ public:
       stream->abort();
     }
   }
+  // Mémoire occupée en ce moment, en octets. Carte : celle qui a le plus de mémoire.
+  Q_INVOKABLE QVariantMap resources() {
+    const auto number = [](const QString &path) {
+      QFile f(path);
+      return f.open(QIODevice::ReadOnly) ? f.readAll().trimmed().toDouble() : 0.0;
+    };
+    QVariantMap out{{"vram", 0.0}, {"vramUsed", 0.0}, {"heat", 0.0}, {"ram", 0.0}, {"ramUsed", 0.0}};
+    for (const auto &card : QDir("/sys/class/drm").entryList({"card?", "card??"}, QDir::Dirs)) {
+      const QString dir = "/sys/class/drm/" + card + "/device/";
+      const auto total = number(dir + "mem_info_vram_total");
+      if (total <= out["vram"].toDouble())
+        continue;
+      out["vram"] = total;
+      out["vramUsed"] = number(dir + "mem_info_vram_used");
+      const auto sensors = QDir(dir + "hwmon").entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+      out["heat"] = sensors.isEmpty() ? 0.0 : number(dir + "hwmon/" + sensors.first() + "/temp1_input") / 1000;
+    }
+    QFile f("/proc/meminfo");
+    double total = 0, free = 0;
+    if (f.open(QIODevice::ReadOnly))
+      for (const auto &line : f.readAll().split('\n')) {
+        const auto value = line.mid(line.indexOf(':') + 1).simplified().split(' ').value(0).toDouble() * 1024;
+        if (line.startsWith("MemTotal:"))
+          total = value;
+        else if (line.startsWith("MemAvailable:"))
+          free = value;
+      }
+    out["ram"] = total;
+    out["ramUsed"] = total - free;
+    return out;
+  }
+  Q_INVOKABLE QString setting(QString key, QString fallback) { return settings().value(key, fallback).toString(); }
+  Q_INVOKABLE void setSetting(QString key, QString value) { settings().setValue(key, value); }
   Q_INVOKABLE QVariantList discussions(QString query) { return saved.list(query); }
   Q_INVOKABLE QVariantMap discussion(QString id) { return saved.load(id); }
   Q_INVOKABLE QString saveDiscussion(QString id, QString title, QString model,
@@ -389,6 +432,24 @@ public:
     return Files::undo(QJsonDocument::fromJson(data.toUtf8()).object().toVariantMap());
   }
   Q_INVOKABLE bool deleteDiscussion(QString id) { return saved.remove(id); }
+  // Espace entre les paragraphes d'une réponse, absent du Markdown de Qt.
+  Q_INVOKABLE void airy(QQuickTextDocument *quick) {
+    auto *doc = quick ? quick->textDocument() : nullptr;
+    if (!doc)
+      return;
+    QTextCursor cursor(doc);
+    cursor.beginEditBlock();
+    for (auto block = doc->begin(); block.isValid(); block = block.next()) {
+      auto format = block.blockFormat();
+      const bool list = block.textList() && block.next().isValid() && block.next().textList();
+      format.setTopMargin(format.headingLevel() && block.blockNumber() ? 8 : 0);
+      format.setBottomMargin(!block.next().isValid() ? 0 : list ? 3 : 9);
+      format.setLineHeight(118, QTextBlockFormat::ProportionalHeight);
+      cursor.setPosition(block.position());
+      cursor.setBlockFormat(format);
+    }
+    cursor.endEditBlock();
+  }
   Q_INVOKABLE void openLink(QUrl url) {
     if (url.scheme() == "https" || url.scheme() == "http")
       QDesktopServices::openUrl(url);
@@ -404,6 +465,8 @@ signals:
   void darkChanged();
   void internetChanged();
   void chatTools(QString calls);
+  // Tokens par seconde, tokens produits, lecture par seconde, contexte occupé.
+  void chatStats(double speed, int tokens, double reading, int used);
   void toolDone(QVariantMap answer);
 };
 

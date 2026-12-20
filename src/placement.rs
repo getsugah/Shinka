@@ -4,7 +4,6 @@ use serde_json::{json, Value};
 pub enum Cache {
     Auto,
     Host,
-    Q8Key,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Candidate {
@@ -25,7 +24,7 @@ impl Candidate {
     }
     pub fn json(&self) -> Value {
         json!({"device":self.device,"threads":self.threads,"gpu_layers":self.layers,"cpu_expert_prefix":self.cpu_experts,"flash_attention":self.flash,
-"kv":match self.cache{Cache::Auto=>"f16",Cache::Host=>"f16_cpu",Cache::Q8Key=>"q8_0_k_f16_v"}})
+"kv":match self.cache{Cache::Auto=>"f16",Cache::Host=>"f16_cpu"}})
     }
 }
 
@@ -34,7 +33,6 @@ pub struct Layout {
     weights: Vec<[u64; 2]>,
     output: u64,
     pub moe: bool,
-    pub can_q8: bool,
 }
 impl Layout {
     pub fn new(model: &Value, blocks: u32) -> Self {
@@ -51,13 +49,7 @@ impl Layout {
                 ]
             })
             .collect();
-        let fields = &model["metadata"];
-        let arch = fields["general.architecture"].as_str().unwrap_or_default();
-        let dim = |key: &str| fields[format!("{arch}.{key}")].as_u64();
-        let key_length = dim("attention.key_length")
-            .or_else(|| dim("embedding_length")?.checked_div(dim("attention.head_count")?));
         Self {
-            can_q8: key_length.is_some_and(|n| n > 0 && n % 32 == 0),
             weights,
             output: model["output_bytes"].as_u64().unwrap_or(0),
             moe: model["expert_tensor_count"].as_u64().unwrap_or(0) > 0,
@@ -178,7 +170,6 @@ mod tests {
             weights: vec![[1, 9]; 8],
             output: 4,
             moe: true,
-            can_q8: true,
         };
         let list = l.plan("Vulkan3", 6, 32, true, true);
         assert!(list.iter().all(|c| l.fits(c, 32)));

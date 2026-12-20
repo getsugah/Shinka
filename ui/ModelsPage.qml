@@ -20,22 +20,51 @@ QQ.ScrollView {
     }
     component Fit: Rectangle {
         property string kind
+        property bool moe: false    // reste rapide en débordant de la carte
         readonly property color tint: kind === "ideal" ? S.Theme.success : kind === "slow" ? S.Theme.warning : S.Theme.danger
         implicitWidth: fitText.implicitWidth + 16; implicitHeight: 20; radius: 10
         color: Qt.alpha(tint, 0.18)
         S.Label {
             id: fitText
             anchors.centerIn: parent
-            text: kind === "ideal" ? "Idéal" : kind === "slow" ? "Utilisable, plus lent" : "Trop gros"
+            text: kind === "ideal" ? "Idéal" : kind === "slow" ? (moe ? "Utilisable" : "Utilisable, plus lent") : "Trop gros"
             color: S.Theme.dark ? parent.tint : S.Theme.text; font.pixelSize: S.Theme.fontSmall
         }
     }
     component Row: Rectangle {
         default property alias content: inner.data
         Layout.fillWidth: true
-        implicitHeight: Math.max(64, inner.implicitHeight + 24)
+        implicitHeight: Math.max(76, inner.implicitHeight + 24)
         radius: S.Theme.radiusCard; color: S.Theme.card; border.color: S.Theme.line
-        RowLayout { id: inner; anchors { fill: parent; leftMargin: 16; rightMargin: 14 } spacing: 10 }
+        RowLayout { id: inner; anchors { fill: parent; leftMargin: 14; rightMargin: 14 } spacing: 14 }
+    }
+    component Tile: Rectangle {
+        property string icon
+        property string label
+        property string value
+        Layout.fillWidth: true; implicitHeight: 62
+        radius: S.Theme.radiusCard; color: S.Theme.card; border.color: S.Theme.line
+        S.Glyph { id: mark; x: 14; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; kind: parent.icon; ink: S.Theme.accent }
+        Column {
+            anchors { left: mark.right; leftMargin: 12; verticalCenter: parent.verticalCenter }
+            S.Caption { text: label }
+            S.Label { text: value; font.weight: Font.DemiBold }
+        }
+    }
+    // Part du modèle dans la carte graphique, et part qui déborde en mémoire.
+    component Room: RowLayout {
+        property real bytes
+        readonly property real card: Math.max(0, ((root.app.catalogue.vram || 0) - 1073741824) * 0.9)
+        readonly property real inside: bytes > 0 ? Math.min(1, card / bytes) : 0
+        spacing: 8
+        Rectangle {
+            implicitWidth: 120; implicitHeight: 5; radius: 2.5; color: S.Theme.warning; clip: true
+            Rectangle { width: parent.width * parent.parent.inside; height: 5; radius: 2.5; color: S.Theme.success }
+        }
+        S.Caption {
+            Layout.fillWidth: true
+            text: root.app.size(bytes) + (inside >= 1 ? " dans la carte" : card <= 0 ? " en mémoire" : " dont " + root.app.size(bytes - card) + " en mémoire")
+        }
     }
     component Progress: ColumnLayout {
         spacing: 6
@@ -52,11 +81,19 @@ QQ.ScrollView {
         spacing: 10
         RowLayout {
             Layout.fillWidth: true
-            S.Title { text: "Mes modèles" }
+            S.PageTitle { text: "Modèles" }
             Item { Layout.fillWidth: true }
             S.Button { text: "Ajouter un fichier…"; enabled: !root.app.busy; onClicked: picker.open() }
         }
-        S.Caption { visible: !root.app.models.length; text: "Aucun modèle." }
+        RowLayout {
+            visible: !!root.app.catalogue.ram
+            Layout.fillWidth: true; spacing: 10
+            Tile { icon: "screen"; label: "Carte graphique"; value: root.app.catalogue.vram ? Math.round(root.app.catalogue.vram / 1073741824) + " Go" : "Aucune" }
+            Tile { icon: "grid"; label: "Mémoire"; value: Math.round((root.app.catalogue.ram || 0) / 1073741824) + " Go" }
+            Tile { icon: "drive"; label: "Disque libre"; value: Math.round((root.app.catalogue.free_disk || 0) / 1e9) + " Go" }
+        }
+        S.Title { Layout.topMargin: 10; text: "Installés" }
+        S.Caption { visible: !root.app.models.length; text: "Aucun modèle" }
         Repeater {
             model: root.app.models
             Row {
@@ -65,6 +102,7 @@ QQ.ScrollView {
                 readonly property var profile: root.app.profileOf(modelData.path)
                 readonly property bool working: root.app.target === modelData.path
                 readonly property bool current: root.app.serving && root.app.current && root.app.current.model === modelData.path
+                Monogram { name: root.app.displayName(own.modelData); publisher: root.app.publisherOf(own.modelData.path) }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 4
                     RowLayout {
@@ -76,21 +114,21 @@ QQ.ScrollView {
                         visible: !own.working; Layout.fillWidth: true; textFormat: Text.PlainText
                         text: !own.modelData.available ? "Fichier introuvable"
                             : root.app.size(own.modelData.bytes) + " · " + (own.profile ? root.app.speed(own.profile.winner.short_decode_tps)
-                              + (own.profile.winner.parameters.gpu_layers > 0 ? " sur la carte graphique" : " sur le processeur") : "À régler avant la première utilisation")
+                              + " · " + root.app.place(own.profile) + " · contexte " + Math.round(own.profile.context / 102.4) / 10 + "k" : "À régler avant la première utilisation")
                     }
                     Progress { visible: own.working; Layout.fillWidth: true }
                 }
                 S.Button { visible: own.working; text: "Annuler"; onClicked: bridge.cancel() }
                 S.Button {
                     visible: !own.working && own.modelData.available
-                    text: own.profile ? "Régler à nouveau" : "Régler"; primary: !own.profile
+                    text: "Régler…"; primary: !own.profile
                     enabled: !root.app.busy
-                    onClicked: root.app.optimize(own.modelData.path, Math.min([4096, 8192, 16384][length.currentIndex], own.modelData.context_length || 16384), depth.currentIndex === 1)
+                    onClicked: root.app.askTune(own.modelData.path)
                 }
                 S.Button {
                     visible: !own.working && own.modelData.available && !!own.profile
                     text: "Discuter"; primary: true; enabled: !root.app.busy
-                    onClicked: root.app.start(own.profile.id)
+                    onClicked: root.app.start(own.modelData.path)
                 }
                 S.IconButton {
                     visible: !own.working; icon: "trash"; name: own.modelData.downloaded ? "Supprimer" : "Retirer"
@@ -99,26 +137,7 @@ QQ.ScrollView {
                 }
             }
         }
-        RowLayout {
-            visible: root.app.models.length > 0
-            Layout.fillWidth: true; spacing: 10
-            S.Caption { text: "Longueur des discussions" }
-            S.Segmented { id: length; options: ["Courte", "Moyenne", "Longue"]; currentIndex: 1; segmentWidth: 74; name: "Longueur des discussions" }
-            Item { Layout.fillWidth: true }
-            S.Caption { text: "Réglage" }
-            S.Segmented { id: depth; options: ["Rapide", "Approfondi"]; segmentWidth: 84; name: "Réglage" }
-        }
-
-        RowLayout {
-            Layout.topMargin: 14; Layout.fillWidth: true
-            S.Title { text: "Modèles à télécharger" }
-            Item { Layout.fillWidth: true }
-            S.Caption {
-                visible: !!root.app.catalogue.ram
-                text: (root.app.catalogue.vram ? "Carte graphique " + Math.round(root.app.catalogue.vram / 1073741824) + " Go · " : "Sans carte graphique · ")
-                    + "Mémoire " + Math.round(root.app.catalogue.ram / 1073741824) + " Go · Disque libre " + Math.round(root.app.catalogue.free_disk / 1e9) + " Go"
-            }
-        }
+        S.Title { Layout.topMargin: 14; text: "À télécharger" }
         Repeater {
             model: root.app.catalogue.models.filter(m => !m.installed)
             Row {
@@ -126,18 +145,20 @@ QQ.ScrollView {
                 required property var modelData
                 readonly property bool working: root.app.target === modelData.id
                 opacity: modelData.fit === "large" ? 0.6 : 1
+                Monogram { name: offer.modelData.name; publisher: offer.modelData.publisher }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 4
                     RowLayout {
                         spacing: 8
                         S.Label { text: offer.modelData.name; font.weight: Font.Medium }
-                        Fit { kind: offer.modelData.fit }
+                        Fit { kind: offer.modelData.fit; moe: offer.modelData.moe }
                         S.Caption { visible: offer.modelData.recommended; text: "Recommandé pour ce PC"; color: S.Theme.link }
                     }
                     S.Caption {
                         visible: !offer.working; Layout.fillWidth: true
-                        text: offer.modelData.publisher + " · " + root.app.size(offer.modelData.bytes) + " · " + offer.modelData.summary
+                        text: offer.modelData.publisher + " · " + offer.modelData.summary
                     }
+                    Room { visible: !offer.working; Layout.fillWidth: true; bytes: offer.modelData.bytes }
                     Progress { visible: offer.working; Layout.fillWidth: true }
                 }
                 S.Caption { visible: !offer.modelData.space && offer.modelData.fit !== "large"; text: "Espace disque insuffisant" }

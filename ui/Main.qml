@@ -1,12 +1,13 @@
 // Fenêtre de Shinka : état commun et enchaînement des opérations.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as QQ
 import Sora.UI as S
 
 Window {
     id: win
     visible: !checking
-    width: 940; height: 700; minimumWidth: 790; minimumHeight: 580
+    width: 1180; height: 760; minimumWidth: 860; minimumHeight: 580
     title: "Shinka"
     color: S.Theme.window
 
@@ -39,7 +40,38 @@ Window {
     readonly property string address: remote ? remoteAddress : "http://127.0.0.1:8787"
     readonly property string token: remote ? remoteToken : ""
 
-    property int page: 0
+    // Réglages retenus. Réflexion : 0 sans, 1 courte, 2 libre. Réponses : 0 précises, 1 normales, 2 créatives.
+    property int thinking: Number(bridge.setting("Chat/reflexion", "2"))
+    property int style: Number(bridge.setting("Chat/style", "1"))
+    property bool panel: bridge.setting("Chat/panneau", "1") === "1"
+    property var contexts: JSON.parse(bridge.setting("Chat/contextes", "{}"))
+    onThinkingChanged: bridge.setSetting("Chat/reflexion", String(thinking))
+    onStyleChanged: bridge.setSetting("Chat/style", String(style))
+    onPanelChanged: bridge.setSetting("Chat/panneau", panel ? "1" : "0")
+
+    property int page: 1
+    // Dernier réglage lancé, et ses mesures.
+    property string tuned: ""
+    property int tunedContext: 0
+    property string trying: ""
+    property var trials: []
+    function describe(p) {
+        if (p.gpu_layers <= 0) return "Processeur, " + p.threads + " threads"
+        return p.gpu_layers + " couches sur la carte" + (p.cpu_expert_prefix > 0 ? ", experts de " + p.cpu_expert_prefix + " en mémoire" : "") + (p.kv === "f16_cpu" ? ", contexte en mémoire" : "")
+    }
+    // Une ligne par répartition : moyenne des mesures courtes et de la plus longue.
+    function ranking() {
+        const all = {}, low = Math.min(...trials.map(t => t.prompt)), high = Math.max(...trials.map(t => t.prompt))
+        for (const t of trials) {
+            const r = all[t.label] || (all[t.label] = { label: t.label, a: [], b: [] })
+            if (t.prompt === low) r.a.push(t.tps)
+            else if (t.prompt === high && high > 8000) r.b.push(t.tps)
+        }
+        const mean = l => l.length ? l.reduce((x, y) => x + y, 0) / l.length : 0
+        return Object.values(all).map(r => ({ label: r.label, short: mean(r.a), long: mean(r.b) })).filter(r => r.short > 0)
+            .sort((x, y) => (y.long > 0) - (x.long > 0) || y.short - x.short)
+    }
+    property string tuning: ""          // modèle dont le réglage est demandé
     property var details: null
 
     function run(name, args, about) {
@@ -53,29 +85,51 @@ Window {
     function whenStopped(action) {
         if (!serving) return action()
         afterStop = action
-        bridge.host(false, 0, 0)
+        ready = false      // ne plus rien envoyer au modèle qui s'arrête
+        bridge.host(false, 0, 0, 0)
     }
     function refresh() { run("models", ["models", "list"]) }
     function optimize(path, context, deep) {
+        tuned = path; tunedContext = context; trials = []; trying = ""; page = 3
         whenStopped(() => run("optimize", ["optimize", "--progress", "--model", path, "--context", String(context),
             "--depth", deep ? "deep" : "quick", "--budget-seconds", "7200"], path))
     }
     function download(id) { run("download", ["models", "download", id, "--progress"], id) }
-    function start(profile) {
-        remote = false
+    function askTune(path) { tuning = path }
+    // Contexte choisi pour un modèle, sinon celui de son dernier réglage.
+    function contextOf(path) { const p = profileOf(path); return contexts[path] || (p ? p.context : Math.min(16384, mostContext(path))) }
+    function mostContext(path) { const m = models.find(m => m.path === path); return m && m.context_length ? m.context_length : 16384 }
+    function chooseContext(path, n) {
+        const next = Object.assign({}, contexts)
+        next[path] = n
+        contexts = next
+        bridge.setSetting("Chat/contextes", JSON.stringify(next))
+    }
+    // Réglage qui couvre ce contexte, au plus juste.
+    function profileFor(path, n) { return profiles.filter(p => p.model === path && p.context >= n).sort((a, b) => a.context - b.context || b.id - a.id)[0] || null }
+    function start(path) {
+        const n = contextOf(path), p = profileFor(path, n)
         page = 1
-        if (serving && active === profile) return
-        whenStopped(() => { error = ""; serverLog = ""; active = profile; bridge.host(true, 8787, profile) })
+        if (!p) { askTune(path); return }
+        remote = false
+        if (serving && active === p.id && context === n) return
+        whenStopped(() => { error = ""; serverLog = ""; active = p.id; bridge.host(true, 8787, p.id, n) })
     }
     // Profil le plus récent d'un modèle.
     function profileOf(path) { return profiles.find(p => p.model === path) || null }
+    function place(p) {
+        const g = p.winner.parameters
+        return g.gpu_layers <= 0 ? "Processeur" : g.cpu_expert_prefix > 0 || p.winner.partial ? "Carte et mémoire" : "Carte graphique"
+    }
     readonly property var current: profiles.find(p => p.id === active) || null
     function nameOf(path) {
         const m = models.find(m => m.path === path)
         return m ? displayName(m) : path.split("/").pop()
     }
+    function entryOf(path) { return catalogue.models.find(c => path.endsWith("/" + c.variant + "/" + path.split("/").pop())) || null }
+    function publisherOf(path) { const e = entryOf(path); return e ? e.publisher : "" }
     function displayName(m) {
-        const known = catalogue.models.find(c => m.path.endsWith("/" + c.variant + "/" + m.path.split("/").pop()))
+        const known = entryOf(m.path)
         return known ? known.name : m.path.split("/").pop().replace(/(-00001-of-\d+)?\.gguf$/, "")
     }
     function size(bytes) { return bytes < 1e8 ? Math.max(1, Math.round(bytes / 1e6)) + " Mo" : (bytes / 1e9).toLocaleString(Qt.locale("fr_FR"), "f", 1) + " Go" }
@@ -91,7 +145,7 @@ Window {
     // Chargement du modèle : interroger le serveur jusqu'à ce qu'il réponde.
     Timer {
         interval: 500; repeat: true; triggeredOnStart: true
-        running: (win.serving || (win.remote && win.page === 1)) && !win.ready
+        running: (win.serving || (win.remote && win.page === 1)) && !win.ready && !win.afterStop
         onTriggered: bridge.request(win.address, win.token, "/api/status")
     }
     onRemoteChanged: ready = false
@@ -103,10 +157,13 @@ Window {
             const v = JSON.parse(data)
             if (v.stage === "download") { win.progress = v.received / v.bytes; win.step = win.size(v.received) + " sur " + win.size(v.bytes) }
             else if (v.stage === "verify") { win.progress = -1; win.step = "Vérification du fichier…" }
-            else {
-                const where = v.parameters.gpu_layers > 0 ? "carte graphique" : "processeur"
+            else if (v.stage === "result") {
+                if (v.decode_tps) win.trials = win.trials.concat([{ label: win.describe(v.parameters), prompt: v.prompt, tps: v.decode_tps }])
+            } else {
+                win.trying = win.describe(v.parameters)
                 const what = ({ screen: "Recherche", warmup: "Préparation", measurement: "Mesure", validation: "Vérification" })[v.stage] || "Mesure"
-                win.step = what + " sur " + where + " · essai " + v.trial
+                win.step = what + " · essai " + v.trial + " sur " + v.expected + " environ"
+                win.progress = Math.max(win.progress, Math.min(0.98, (v.trial - 1) / v.expected))
             }
         }
         function onResult(action, ok, data) {
@@ -114,18 +171,19 @@ Window {
             win.task = ""; win.target = ""
             if (!ok) {
                 win.error = data.includes("annulation") ? "" : data || "Opération interrompue."
+                if (action === "optimize") win.page = 0
                 if (action === "optimize" || action === "download") win.refresh()
                 return
             }
             let v
             try { v = JSON.parse(data) } catch (e) { win.error = "Réponse du moteur illisible."; return }
-            if (action === "status") { win.active = v.active || 0; win.refresh() }
+            if (action === "status") { win.active = v.active || 0; win.page = win.active ? 1 : 0; win.refresh() }
             else if (action === "models") { win.models = v; win.run("profiles", ["profiles", "list"]) }
             else if (action === "profiles") { win.profiles = v; win.run("catalog", ["models", "catalog"]) }
             else if (action === "catalog") win.catalogue = v
             else if (action === "details") { win.details = v; win.page = 2 }
             else {
-                if (action === "optimize" && win.active === 0) win.active = v.id
+                if (action === "optimize" && (win.active === 0 || !win.current || win.current.model === about)) win.active = v.id
                 win.refresh()
             }
         }
@@ -140,33 +198,73 @@ Window {
         }
         function onServerLog(info) { win.serverLog = info }
         function onReply(endpoint, ok, data) {
-            if (endpoint !== "/api/status" || !ok) return
+            if (endpoint !== "/api/status" || !ok || win.afterStop) return
             try { const v = JSON.parse(data); win.ready = v.ready; win.context = v.context } catch (e) { }
         }
     }
 
-    ColumnLayout {
-        anchors.fill: parent; anchors.margins: 24; spacing: 16
-        RowLayout {
-            Layout.fillWidth: true; Layout.preferredHeight: 32
-            S.Segmented {
-                options: ["Modèles", "Discussion", "Avancé"]; segmentWidth: 110; name: "Pages"
-                currentIndex: win.page
-                onActivated: i => { win.page = i; currentIndex = Qt.binding(() => win.page) }
+    // Barre latérale : discussions, puis pages.
+    Rectangle {
+        id: side
+        width: 244; anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+        color: S.Theme.sidebar
+        Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: S.Theme.sideEdge }
+        ColumnLayout {
+            anchors { fill: parent; margins: 12 }
+            spacing: 10
+            S.Button { Layout.fillWidth: true; text: "Nouvelle discussion"; primary: true; onClicked: { search.text = ""; win.page = 1; chat.clear() } }
+            S.TextField {
+                id: search
+                Layout.fillWidth: true; placeholder: "Rechercher"
+                onTextChanged: { chat.search = text; chat.refresh() }
+                Keys.onEscapePressed: text = ""
             }
-            Item { Layout.fillWidth: true }
-            Rectangle {
-                visible: win.serving || win.remote
-                implicitWidth: 8; implicitHeight: 8; radius: 4
-                color: win.ready ? S.Theme.success : S.Theme.warning
+            S.SidebarHeading { text: "Discussions"; Layout.preferredHeight: 22 }
+            S.Caption { visible: !chat.saved.length; Layout.leftMargin: 10; text: search.text ? "Aucun résultat" : "Aucune discussion" }
+            ListView {
+                Layout.fillWidth: true; Layout.fillHeight: true
+                clip: true; spacing: 2; model: chat.saved
+                QQ.ScrollBar.vertical: QQ.ScrollBar { }
+                delegate: Rectangle {
+                    id: entry
+                    required property var modelData
+                    readonly property bool chosen: win.page === 1 && modelData.id === chat.current
+                    width: ListView.view.width; height: lines.implicitHeight + 16
+                    radius: S.Theme.radiusControl
+                    color: chosen ? S.Theme.selection : over.hovered ? S.Theme.hover : "transparent"
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: modelData.title
+                    HoverHandler { id: over }
+                    // Les 38 derniers points sont réservés à la corbeille.
+                    TapHandler { onTapped: p => { if (p.position.x < entry.width - 38) { win.page = 1; chat.open(entry.modelData.id, entry.modelData.match) } } }
+                    Column {
+                        id: lines
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 10; rightMargin: over.hovered ? 38 : 10 }
+                        spacing: 2
+                        S.Label { width: parent.width; text: entry.modelData.title; textFormat: Text.PlainText; elide: Text.ElideRight }
+                        S.Caption { visible: text !== ""; width: parent.width; text: entry.modelData.snippet; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2 }
+                        S.Caption { width: parent.width; text: chat.when(entry.modelData.updated) + (entry.modelData.model ? " · " + entry.modelData.model : ""); textFormat: Text.PlainText }
+                    }
+                    S.IconButton {
+                        visible: over.hovered
+                        anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                        icon: "trash"; Accessible.name: "Supprimer"
+                        onClicked: chat.removing = entry.modelData.id
+                    }
+                }
             }
-            S.Caption {
-                Layout.maximumWidth: 420
-                textFormat: Text.PlainText
-                text: win.remote ? win.remoteAddress : !win.serving ? "" : (win.current ? win.nameOf(win.current.model) : "") + (win.ready ? "" : " · chargement…")
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: S.Theme.line }
+            Column {
+                Layout.fillWidth: true; spacing: 2
+                S.SidebarItem { visible: win.task === "optimize"; icon: "sliders"; label: "Réglage en cours · " + Math.round(Math.max(0, win.progress) * 100) + " %"; selected: win.page === 3; onClicked: win.page = 3 }
+                S.SidebarItem { icon: "grid"; label: "Modèles"; selected: win.page === 0; onClicked: win.page = 0 }
+                S.SidebarItem { icon: "tool"; label: "Avancé"; selected: win.page === 2; onClicked: win.page = 2 }
             }
-            S.Button { visible: win.serving; text: "Arrêter"; onClicked: bridge.host(false, 0, 0) }
         }
+    }
+    ColumnLayout {
+        anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom; margins: 20 }
+        spacing: 14
         Rectangle {
             visible: win.error !== ""
             Layout.fillWidth: true
@@ -185,6 +283,40 @@ Window {
             ModelsPage { app: win }
             ChatPage { id: chat; app: win }
             AdvancedPage { app: win }
+            TunePage { app: win }
+        }
+    }
+
+    QQ.Dialog {
+        id: tune
+        parent: QQ.Overlay.overlay
+        anchors.centerIn: parent
+        width: 420; modal: true; padding: 20
+        visible: win.tuning !== ""
+        onClosed: win.tuning = ""
+        background: Rectangle { color: S.Theme.menu; radius: S.Theme.radiusWindow; border.color: S.Theme.menuBorder }
+        QQ.Overlay.modal: Rectangle { color: S.Theme.scrim }
+        contentItem: ColumnLayout {
+            spacing: 10
+            S.Title { Layout.fillWidth: true; text: win.tuning ? "Régler " + win.nameOf(win.tuning) : ""; textFormat: Text.PlainText }
+            S.Caption { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; text: "Cherche le partage le plus rapide entre la carte graphique et le processeur." }
+            S.Label { Layout.topMargin: 6; text: "Contexte"; font.weight: Font.DemiBold }
+            ContextPicker {
+                Layout.fillWidth: true
+                value: win.tuning ? win.contextOf(win.tuning) : 0; most: win.tuning ? win.mostContext(win.tuning) : 4096
+                onPicked: n => win.chooseContext(win.tuning, n)
+            }
+            S.Caption { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; text: "Un contexte plus long retient davantage, mais prend de la place dans la carte graphique et peut ralentir." }
+            S.Label { Layout.topMargin: 6; text: "Recherche"; font.weight: Font.DemiBold }
+            S.Segmented { id: depth; options: ["Rapide", "Approfondie"]; segmentWidth: 120; name: "Recherche" }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight; Layout.topMargin: 8
+                S.Button { text: "Annuler"; onClicked: tune.close() }
+                S.Button {
+                    text: "Lancer"; primary: true; enabled: !win.busy
+                    onClicked: { const path = win.tuning, n = Math.min(win.contextOf(path), win.mostContext(path)); tune.close(); win.optimize(path, n, depth.currentIndex === 1) }
+                }
+            }
         }
     }
 }

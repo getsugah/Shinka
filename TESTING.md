@@ -106,3 +106,16 @@ Kaji, RX 6700 XT, contexte 16384, fenêtre pilotée avec Qwen3.5 9B et Gemma 4 E
 Gemma 4 E4B, Quick : 82,7 tokens/s court, 53,2 long, 1 min 07. Avant la correction de la mesure : processeur retenu, 11,6 et 6,8 tokens/s, 6 min 16.
 
 Non vérifié : RX 7800 XT, Gemma 4 26B avec les outils, très gros dossiers, blocage durable par DuckDuckGo.
+
+## Version 0.10.0, 20 décembre 2026
+
+RX 7800 XT de Getsugah, version 0.9.0, Qwen4 35B IQ3_XXS, contexte 16384, approfondi : 73 essais, 813 s, 42,7 tokens/s court et 25,0 long. Le bon réglage était trouvé au 15e essai. Ces mesures servent de test à `neighbours_are_measured_once`.
+
+Kaji, RX 6700 XT, version 0.10.0 :
+
+| Modèle | Contexte | Réglage | Essais | Durée | Court | Long |
+|---|---|---|---|---|---|---|
+| gpt-oss 20B | 16384 | approfondi | 20 | 269 s | 59,3 | 24,9 |
+| Qwen3.5 4B | 65536 | rapide | 6 | 67 s | 91,6 | 15,3 |
+
+Fenêtre pilotée avec ces deux modèles : réglage, discussion, vitesse, trois niveaux de réflexion, changement de contexte et de modèle. Non vérifié : nouveau réglage sur la RX 7800 XT, contexte de 128k.

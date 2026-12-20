@@ -23,3 +23,5 @@ GET /v1/models, POST /v1/completions et POST /v1/chat/completions. La consultati
 L’API accepte `tools`, `tool_calls` et le rôle `tool` au format OpenAI. Elle les transmet sans rien exécuter.
 
 `shinka serve --profile ID --activate` démarre un profil et le retient pour les démarrages suivants.
+
+`reasoning_effort` (none, low, medium, high), `thinking_budget_tokens` et `timings_per_token` sont acceptés. `none` coupe la réflexion, y compris pour gpt-oss. `serve --context N` réduit le contexte sans nouveau réglage.
