@@ -305,7 +305,7 @@ RowLayout {
             required property string extra
             readonly property var about: role === "action" && extra ? JSON.parse(extra) : ({})
             readonly property bool mine: role === "user"
-            readonly property bool writing: root.answering && role === "assistant" && index === talk.count - 1
+            readonly property bool writing: root.answering && !root.call && role === "assistant" && index === talk.count - 1
             width: ListView.view.width
             implicitHeight: role === "action" ? did.implicitHeight : bubble.height
             // Ce que le modèle a fait : fichier, recherche ou page.
