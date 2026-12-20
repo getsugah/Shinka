@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.sora.Shinka</id>
+  <name>Shinka</name>
+  <summary>Optimiser des modèles de langage sur son ordinateur</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <developer id="org.sora"><name>Getsugah</name></developer>
+  <content_rating type="oars-1.1"/>
+  <project_license>LicenseRef-proprietary</project_license>
+  <description><p>Shinka mesure les performances de modèles GGUF sur le processeur et le GPU. Comparez les profils puis testez votre modèle dans une interface locale ou via une API.</p></description>
+  <launchable type="desktop-id">org.sora.Shinka.desktop</launchable>
+  <provides><binary>shinka-ui</binary></provides>
+</component>

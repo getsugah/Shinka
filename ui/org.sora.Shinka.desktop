@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Shinka
+GenericName=Local inference
+GenericName[fr]=Inférence locale
+Comment=Optimize and run local GGUF models
+Comment[fr]=Optimiser et exécuter des modèles GGUF locaux
+Exec=shinka-ui
+Icon=org.sora.Shinka
+Terminal=false
+Categories=Utility;
+Keywords=AI;GGUF;LLM;Vulkan;

@@ -1,0 +1,14 @@
+[Unit]
+Description=Shinka — API locale d’inférence
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/shinka serve
+NoNewPrivileges=yes
+UMask=0077
+TimeoutStopSec=15
+LimitCORE=0
+
+[Install]
+WantedBy=default.target

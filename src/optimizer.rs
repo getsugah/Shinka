@@ -1,0 +1,672 @@
+use crate::{
+    benchmark::{measurement, median, rates},
+    engine::{Llama, Request},
+    hardware,
+    memory::Limits,
+    model,
+    monitor::Monitor,
+    placement::{free_bytes, Cache, Candidate, Layout},
+    storage::Store,
+    Result,
+};
+use serde_json::{json, Value};
+use std::{
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+    time::{Duration, Instant},
+};
+
+#[derive(Clone, Copy, PartialEq, clap::ValueEnum)]
+enum Depth {
+    Quick,
+    Deep,
+}
+#[derive(clap::Args)]
+pub struct Options {
+    /// Émettre les étapes de mesure en JSON sur stderr.
+    #[arg(long)]
+    progress: bool,
+    #[arg(long)]
+    model: PathBuf,
+    #[arg(long,default_value_t=16384,value_parser=clap::value_parser!(u32).range(256..=16384))]
+    context: u32,
+    #[arg(long, default_value = "quick")]
+    depth: Depth,
+    #[arg(long,default_value="balanced",value_parser=["balanced"])]
+    objective: String,
+    /// Identifiant exact donné par engine, cpu, ou auto
+    #[arg(long, default_value = "auto")]
+    device: String,
+    #[arg(long,value_parser=clap::value_parser!(u64).range(1..=86400))]
+    budget_seconds: Option<u64>,
+    #[command(flatten)]
+    limits: Limits,
+}
+const TOKENS: u32 = 16;
+const TEXT:&str=" Once upon a time, the little girl went home. She found a blue book in the garden and read it to her friends.";
+fn levels(context: u32, deep: bool) -> Vec<u32> {
+    let last = (context * 11 / 12).min(context - 40);
+    let first = (context / 4).min(512);
+    let mut sizes = vec![first];
+    if deep {
+        for n in [2048, 4096, 8192, 12288] {
+            if n < last && n > first {
+                sizes.push(n)
+            }
+        }
+        if sizes.len() == 1 {
+            sizes.push(context / 2)
+        }
+    }
+    sizes.push(last);
+    sizes
+}
+struct Search<'a> {
+    engine: &'a Llama,
+    opts: &'a Options,
+    probe: Value,
+    stop: Arc<AtomicBool>,
+    end: Instant,
+    layout: Layout,
+    qwen: bool,
+    baseline: Option<Value>,
+}
+impl Search<'_> {
+    fn remaining(&self) -> Result<u64> {
+        if self.stop.load(Ordering::Relaxed) {
+            return Err("annulation".into());
+        }
+        let seconds = self.end.saturating_duration_since(Instant::now()).as_secs();
+        if seconds == 0 {
+            return Err("budget épuisé".into());
+        }
+        Ok(seconds.min(1800))
+    }
+    fn monitor(&self) -> Monitor {
+        Monitor::new(self.stop.clone(), self.opts.limits)
+    }
+    fn prompts(&self, deep: bool) -> Result<Vec<(String, u32)>> {
+        let mut result = vec![];
+        let mut ratio = 3.0;
+        for target in levels(self.opts.context, deep) {
+            let mut accepted = None;
+            for _ in 0..5 {
+                let len = ((target as f64 * ratio) as usize).clamp(1, 120000);
+                let mut text = TEXT.repeat(len.div_ceil(TEXT.len()))[..len].to_string();
+                if self.qwen {
+                    text=format!("<|im_start|>user\nContinue this story: {text}<|im_end|>\n<|im_start|>assistant\n<think>");
+                }
+                let actual = self.engine.count_tokens(
+                    &self.opts.model,
+                    &text,
+                    self.remaining()?,
+                    &mut self.monitor(),
+                )?;
+                if actual == 0 {
+                    return Err("tokenisation vide".into());
+                }
+                ratio = len as f64 / actual as f64;
+                if actual.abs_diff(target) <= 3 && actual + TOKENS < self.opts.context {
+                    accepted = Some((text, actual));
+                    break;
+                }
+            }
+            result.push(accepted.ok_or("calibrage du prompt impossible")?);
+        }
+        Ok(result)
+    }
+}
+fn candidates(opts: &Options, probe: &Value, hw: &Value, layout: &Layout) -> Vec<Candidate> {
+    let available = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
+    let cores = (hw["cpu"]["physical_cores"]
+        .as_u64()
+        .unwrap_or(available as u64) as u32)
+        .clamp(1, available);
+    let mut list = vec![];
+    let mut add = |device: &str, threads, layers| {
+        let c = Candidate {
+            device: device.into(),
+            threads,
+            layers,
+            cpu_experts: 0,
+            cache: Cache::Auto,
+        };
+        if !list.contains(&c) {
+            list.push(c)
+        }
+    };
+    let deep = opts.depth == Depth::Deep;
+    if opts.device == "auto" || opts.device == "cpu" {
+        add("cpu", cores, 0);
+        if !layout.moe {
+            add("cpu", (cores / 2).max(1), 0);
+        }
+        if deep && !layout.moe {
+            add("cpu", available, 0);
+            add("cpu", (cores * 3 / 4).max(1), 0);
+        }
+    }
+    for d in probe["detected_devices"].as_array().into_iter().flatten() {
+        let Some(device) = d["id"].as_str() else {
+            continue;
+        };
+        if opts.device != device
+            && !(opts.device == "auto"
+                && (device.starts_with("Vulkan")
+                    || device.starts_with("ROCm")
+                    || device.starts_with("HIP")))
+        {
+            continue;
+        }
+        let Some(free) = free_bytes(
+            d,
+            opts.limits.drm_card,
+            opts.limits.reserve_vram_mib.unwrap_or(1024),
+        ) else {
+            continue;
+        };
+        list.extend(layout.plan(device, cores, free, probe["expert_prefix"] == true, deep));
+    }
+    list
+}
+struct Session<'a> {
+    db: &'a Store,
+    id: i64,
+    ordinal: u32,
+    activity: Vec<Value>,
+    search: Search<'a>,
+    prompts: Vec<(String, u32)>,
+}
+fn reference(metadata: &Value) -> Result<Option<Value>> {
+    let mut reference: Value = serde_json::from_str(include_str!("../references/kaji-qwen4.json"))?;
+    let Some(shards) = metadata["shards"].as_array() else {
+        return Ok(None);
+    };
+    let hashes: Vec<_> = shards.iter().map(|s| &s["sha256"]).collect();
+    if let Some(row) = reference["measurements"]
+        .as_array()
+        .and_then(|v| v.iter().find(|row| row["sha256"] == json!(hashes)))
+        .cloned()
+    {
+        reference["measurement"] = row;
+        return Ok(Some(reference));
+    }
+    Ok(None)
+}
+fn matches_answer(text: &str, expected: &Value) -> bool {
+    let text = text.trim().trim_end_matches("[end of text]").trim();
+    text.rfind('{')
+        .and_then(|i| serde_json::from_str::<Value>(&text[i..]).ok())
+        .as_ref()
+        == Some(expected)
+}
+impl Session<'_> {
+    fn fits_now(&self, c: &Candidate) -> Result<bool> {
+        if c.layers == 0 {
+            return Ok(true);
+        }
+        let s = &self.search;
+        let Some(free) = s
+            .engine
+            .devices()?
+            .iter()
+            .find(|d| d["id"] == c.device)
+            .and_then(|d| {
+                free_bytes(
+                    d,
+                    s.opts.limits.drm_card,
+                    s.opts.limits.reserve_vram_mib.unwrap_or(1024),
+                )
+            })
+        else {
+            return Ok(false);
+        };
+        Ok(s.layout.fits(c, free))
+    }
+    // A matched protocol is replayed only after ranking. Baseline settings never seed the search.
+    fn replay(&mut self, c: &Candidate) -> Result<Option<Value>> {
+        let s = &self.search;
+        let Some(base) = s.baseline.as_ref() else {
+            return Ok(Some(Value::Null));
+        };
+        let mut m = s.monitor();
+        let request = Request {
+            path: &s.opts.model,
+            device: &c.device,
+            prompt: base["prompt"].as_str().ok_or("référence invalide")?,
+            context: serde_json::from_value(base["context"].clone())?,
+            tokens: serde_json::from_value(base["tokens"].clone())?,
+            timeout: s.remaining()?,
+            tuning: Some((c, false)),
+        };
+        let output = s.engine.generate(request, &s.probe, Some(&mut m));
+        let result = output.and_then(|out| {
+            if !matches_answer(out["text"].as_str().unwrap_or_default(), &base["expected"]) {
+                return Err("réponse finale incorrecte ou incomplète".into());
+            }
+            let count = measurement(&m.timings, "prompt eval time").and_then(|v| v.1);
+            let original = &base["measurement"];
+            if count.is_none() || json!(count) != original["prompt_tokens"] {
+                return Err("longueur du prompt de référence différente".into());
+            }
+            let [prompt, decode] = rates(&m.timings)?;
+            let previous = original["decode_tps"]
+                .as_f64()
+                .ok_or("référence sans débit")?;
+            Ok(json!({
+                "quant":original["quant"],"decode_tps":decode,"prompt_tps":prompt,
+                "reference_tps":previous,"delta_percent":100.*(decode/previous-1.),
+                "known_answer_passed":true,"reference_context":base["context"]
+            }))
+        });
+        let mut data = json!({"stage":"reference","candidate":c.json(),"raw":m.timings,"activity":m.activity(),"samples":m.samples});
+        match &result {
+            Ok(report) => data["result"] = report.clone(),
+            Err(e) => data["error"] = json!(e.to_string()),
+        }
+        self.db.record(self.id, self.ordinal, data)?;
+        self.ordinal += 1;
+        s.remaining()?;
+        Ok(result.ok())
+    }
+    fn screen(
+        &mut self,
+        initial: Vec<Candidate>,
+        rejected: &mut Vec<Value>,
+    ) -> Result<Vec<Candidate>> {
+        let mut queue = initial;
+        let deep = self.search.opts.depth == Depth::Deep;
+        let mut valid = vec![];
+        let mut step = (self.search.layout.blocks() / 4).max(1);
+        let mut last = false;
+        loop {
+            for c in queue.drain(..) {
+                if self.fits_now(&c)? {
+                    if let Some([_, speed]) = self.test(&c, 0, "screen")? {
+                        valid.push((c, speed));
+                        continue;
+                    }
+                }
+                rejected.push(c.json());
+            }
+            if last {
+                break;
+            }
+            valid.sort_by(|a, b| b.1.total_cmp(&a.1));
+            let Some((best, _)) = valid.iter().find(|(c, _)| c.layers > 0) else {
+                break;
+            };
+            let mut add = |c: Candidate| {
+                if !valid.iter().any(|(x, _)| x == &c)
+                    && !rejected.contains(&c.json())
+                    && !queue.contains(&c)
+                {
+                    queue.push(c)
+                }
+            };
+            for n in [best.layers.saturating_sub(step), best.layers + step] {
+                if n > 0 && n <= self.search.layout.blocks() + 1 {
+                    add(Candidate {
+                        layers: n,
+                        ..best.clone()
+                    })
+                }
+            }
+            if best.cpu_experts > 0 {
+                for n in [
+                    best.cpu_experts.saturating_sub(step),
+                    best.cpu_experts + step,
+                ] {
+                    if n <= self.search.layout.blocks() {
+                        add(Candidate {
+                            cpu_experts: n,
+                            ..best.clone()
+                        })
+                    }
+                }
+            }
+            last = step == 1 || !deep;
+            if last {
+                if self.search.probe["kv_host"] == true {
+                    add(Candidate {
+                        cache: Cache::Host,
+                        ..best.clone()
+                    })
+                }
+                if self.search.layout.can_q8
+                    && self.search.probe["kv_types"] == true
+                    && self.search.probe["q8_key"] == true
+                {
+                    add(Candidate {
+                        cache: Cache::Q8Key,
+                        ..best.clone()
+                    })
+                }
+            }
+            step = (step / 2).max(1);
+        }
+        // Quantized keys are measured but excluded until a quality comparison is available.
+        valid.retain(|(c, _)| c.cache != Cache::Q8Key);
+        valid.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let mut finalists: Vec<_> = valid
+            .iter()
+            .take(if deep { 3 } else { 2 })
+            .map(|(c, _)| c.clone())
+            .collect();
+        // Keep a matched pair for the long-context cache comparison.
+        if let Some((host, _)) = valid.iter().find(|(c, _)| c.cache == Cache::Host) {
+            for cache in [Cache::Auto, Cache::Host] {
+                let c = Candidate {
+                    cache,
+                    ..host.clone()
+                };
+                if !finalists.contains(&c) {
+                    finalists.push(c)
+                }
+            }
+        }
+        Ok(finalists)
+    }
+
+    fn test(&mut self, c: &Candidate, index: usize, stage: &str) -> Result<Option<[f64; 2]>> {
+        let s = &self.search;
+        let (prompt, expected) = &self.prompts[index];
+        let mut m = s.monitor();
+        if s.opts.progress {
+            eprintln!(
+                "{}",
+                json!({"stage":stage,"trial":self.ordinal+1,"parameters":c.json(),"prompt":expected})
+            );
+        }
+        let now = Instant::now();
+        let request = Request {
+            path: &s.opts.model,
+            device: &c.device,
+            prompt,
+            context: s.opts.context,
+            tokens: TOKENS,
+            timeout: s.remaining()?,
+            tuning: Some((c, true)),
+        };
+        let outcome = s
+            .engine
+            .generate(request, &s.probe, Some(&mut m))
+            .and_then(|_| {
+                if measurement(&m.timings, "prompt eval time").and_then(|v| v.1) != Some(*expected)
+                    || measurement(&m.timings, "eval time").and_then(|v| v.1) != Some(TOKENS - 1)
+                {
+                    return Err("nombre de tokens inattendu".into());
+                }
+                rates(&m.timings)
+            });
+        let mut data = json!({"candidate":c.json(),"stage":stage,"warmup":stage=="warmup","prompt_tokens":expected,"wall_ms":now.elapsed().as_millis(),"activity":m.activity(),"raw":m.timings,"samples":m.samples,"first_output_ms":m.first_output_ms});
+        let result = match outcome {
+            Ok([p, g]) => {
+                data["prompt_tps"] = json!(p);
+                data["decode_tps"] = json!(g);
+                Some([p, g])
+            }
+            Err(e) => {
+                data["error"] = json!(e.to_string());
+                None
+            }
+        };
+        if stage == "measurement" || stage == "screen" {
+            self.activity.push(json!({"candidate":c.json(),"stage":stage,"prompt_tokens":expected,"decode_tps":data["decode_tps"],"prompt_tps":data["prompt_tps"],"activity":data["activity"],"wall_ms":data["wall_ms"]}));
+        }
+        self.db.record(self.id, self.ordinal, data)?;
+        self.ordinal += 1;
+        s.remaining()?;
+        Ok(result)
+    }
+    fn evaluate(&mut self, c: &Candidate) -> Result<Option<[f64; 3]>> {
+        if self.test(c, 0, "warmup")?.is_none() {
+            return Ok(None);
+        }
+        let mut pp = vec![];
+        let mut generation = vec![];
+        for i in 0..self.prompts.len() {
+            let mut decode = vec![];
+            for _ in 0..if self.search.opts.depth == Depth::Deep {
+                2
+            } else {
+                1
+            } {
+                let Some([p, g]) = self.test(c, i, "measurement")? else {
+                    return Ok(None);
+                };
+                pp.push(p);
+                decode.push(g);
+            }
+            generation.push(median(decode));
+        }
+        Ok(Some([
+            generation[0],
+            *generation.last().unwrap(),
+            median(pp),
+        ]))
+    }
+    fn rank(&mut self, candidates: Vec<Candidate>) -> Result<Value> {
+        let mut passed = vec![];
+        let mut rejected = vec![];
+        let candidates = if self.search.layout.moe {
+            self.screen(candidates, &mut rejected)?
+        } else {
+            candidates
+        };
+        for c in candidates {
+            if !self.fits_now(&c)? {
+                rejected.push(c.json());
+                continue;
+            }
+            match self.evaluate(&c)? {
+                Some(metrics) => passed.push((c, metrics)),
+                None => rejected.push(c.json()),
+            }
+        }
+        let mut refine = self.search.opts.depth == Depth::Deep && !self.search.layout.moe;
+        // Recompute the normalization after adding or disqualifying a finalist.
+        let (maxima, comparison) = loop {
+            if passed.is_empty() {
+                return Err("aucun candidat valide, consulter history".into());
+            }
+            let mut max = [0.0f64; 3];
+            for (_, v) in &passed {
+                for i in 0..3 {
+                    max[i] = max[i].max(v[i]);
+                }
+            }
+            passed.sort_by(|a, b| balanced(b.1, max).total_cmp(&balanced(a.1, max)));
+            let best = &passed[0].0;
+            if refine {
+                refine = false;
+                let available = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
+                let mut next = best.clone();
+                let neighbors = [best.threads.saturating_sub(1), best.threads + 1];
+                for threads in neighbors {
+                    next.threads = threads;
+                    if threads == 0
+                        || threads > available
+                        || passed.iter().any(|(c, _)| c == &next)
+                        || rejected.contains(&next.json())
+                    {
+                        continue;
+                    }
+                    match self.evaluate(&next)? {
+                        Some(v) => passed.push((next.clone(), v)),
+                        None => rejected.push(next.json()),
+                    }
+                }
+                continue;
+            }
+            // Independent replay at maximum fill, excluded from the measured medians.
+            if self
+                .test(best, self.prompts.len() - 1, "validation")?
+                .is_some()
+            {
+                if let Some(comparison) = self.replay(best)? {
+                    break (max, comparison);
+                }
+            }
+            rejected.push(passed.remove(0).0.json());
+        };
+        let mut rows = vec![];
+        for (c, v) in passed {
+            let score = balanced(v, maxima);
+            rows.push(json!({"parameters":c.json(),"score":score,"short_decode_tps":v[0],"long_decode_tps":v[1],"prompt_tps":v[2]}));
+        }
+
+        Ok(json!({
+            "id":self.id,"experimental":true,"objective":"balanced",
+            "reference_comparison":comparison,
+            "swap_comparisons":crate::monitor::swap_comparisons(&self.activity),
+            "memory_performance":self.activity,
+            "unavailable":["quality","energy_efficiency","memory_margin"],
+            "effective_weights":{"short_decode":30./65.,"long_decode":25./65.,"prompt":10./65.},
+            "prompt_tokens":self.prompts.iter().map(|p|p.1).collect::<Vec<_>>(),
+            "winner":rows[0],"ranking":rows,"rejected":rejected
+        }))
+    }
+}
+fn balanced(v: [f64; 3], max: [f64; 3]) -> f64 {
+    (30. * (v[0] / max[0]) + 25. * (v[1] / max[1]) + 10. * (v[2] / max[2])) / 65.
+}
+pub fn run(engine: &Llama, mut opts: Options) -> Result<Value> {
+    let deep = opts.depth == Depth::Deep;
+    let budget = opts.budget_seconds.unwrap_or(if deep { 5400 } else { 300 });
+    opts.model = opts.model.canonicalize()?;
+    let metadata = model::inspect(&opts.model, true)?;
+    opts.model = model::entry(&metadata)?;
+    let fields = &metadata["metadata"];
+    let arch = fields["general.architecture"]
+        .as_str()
+        .ok_or("architecture inconnue")?;
+    if fields[format!("{arch}.context_length")]
+        .as_u64()
+        .is_some_and(|v| v < opts.context as u64)
+    {
+        return Err("contexte supérieur à celui du GGUF".into());
+    }
+    let blocks = fields[format!("{arch}.block_count")]
+        .as_u64()
+        .filter(|v| (1..=4096).contains(v))
+        .ok_or("nombre de couches inconnu")? as u32;
+    let mut db = Store::open()?;
+    let _lock = db.lock_benchmark()?;
+    let probe = engine.probe()?;
+    if probe["tuning"] != true {
+        return Err("options d’optimisation absentes du moteur".into());
+    }
+    let hw = hardware::report();
+    let layout = Layout::new(&metadata, blocks);
+    let list = candidates(&opts, &probe, &hw, &layout);
+    let baseline = reference(&metadata)?;
+    let qwen = arch == "qwen4exp";
+    if qwen && probe["reasoning"] != true {
+        return Err("raisonnement non configurable".into());
+    }
+    if list.is_empty() {
+        return Err("aucun candidat compatible avec le périphérique et la mémoire".into());
+    }
+    let stop = Arc::new(AtomicBool::new(false));
+    for signal in [libc::SIGINT, libc::SIGTERM] {
+        signal_hook::flag::register(signal, stop.clone())?;
+    }
+    let config = json!({
+        "kind":"optimization","model":metadata,"hardware":hw,"engine":probe,
+        "device":opts.device,"context":opts.context,"objective":opts.objective,
+        "depth":if deep{"deep"}else{"quick"},"budget_seconds":budget,
+        "seed":42,"tokens":TOKENS,"text":TEXT,"shinka":env!("CARGO_PKG_VERSION"),
+        "reasoning":probe["reasoning"],"temperature":0,
+        "limits":{"reserve_ram_mib":opts.limits.reserve_ram_mib,"drm_card":opts.limits.drm_card,
+            "reserve_vram_mib":opts.limits.reserve_vram_mib,"max_as_mib":opts.limits.max_as_mib}
+    });
+    db.register(&metadata)?;
+    let (id, _) = db.start(config, None)?;
+    let search = Search {
+        engine,
+        opts: &opts,
+        probe,
+        stop: stop.clone(),
+        layout,
+        qwen,
+        baseline,
+        end: Instant::now() + Duration::from_secs(budget),
+    };
+    let result = search.prompts(deep).and_then(|prompts| {
+        Session {
+            db: &db,
+            id,
+            ordinal: 0,
+            activity: vec![],
+            search,
+            prompts,
+        }
+        .rank(list)
+    });
+    match result {
+        Ok(report) => {
+            db.finish(id, "completed", &report)?;
+            Ok(report)
+        }
+        Err(e) => {
+            db.finish(
+                id,
+                if stop.load(Ordering::Relaxed) {
+                    "cancelled"
+                } else {
+                    "failed"
+                },
+                &json!({"error":e.to_string()}),
+            )?;
+            Err(format!("optimisation {id} : {e}").into())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reference_requires_all_hashes_and_valid_answer() {
+        let baseline: Value =
+            serde_json::from_str(include_str!("../references/kaji-qwen4.json")).unwrap();
+        let mut shards = json!([{"sha256":baseline["measurements"][0]["sha256"][0]},{"sha256":baseline["measurements"][0]["sha256"][1]}]);
+        assert_eq!(
+            reference(&json!({"shards":shards})).unwrap().unwrap()["measurement"]["decode_tps"],
+            11.73
+        );
+        shards[1]["sha256"] = json!("changed");
+        assert!(reference(&json!({"shards":shards})).unwrap().is_none());
+        let expected = &baseline["expected"];
+        assert!(matches_answer(
+            &format!("prefix{expected} [end of text]"),
+            expected
+        ));
+        assert!(!matches_answer(
+            &format!("{expected} trailing text"),
+            expected
+        ));
+        assert!(!matches_answer("{}", expected));
+    }
+    #[test]
+    fn fills_fit_context() {
+        assert_eq!(levels(16384, true), [512, 2048, 4096, 8192, 12288, 15018]);
+        for ctx in [256, 512, 1024, 2048, 4096, 8192, 16384] {
+            for deep in [false, true] {
+                let sizes = levels(ctx, deep);
+                assert!(sizes.windows(2).all(|s| s[1] > s[0]));
+                assert!(sizes.last().unwrap() + 3 + TOKENS < ctx);
+            }
+        }
+    }
+    #[test]
+    fn balanced_rewards_long_context() {
+        let max = [100., 100., 100.];
+        assert_eq!(balanced(max, max), 1.);
+        assert!(balanced([80., 100., 100.], max) > balanced([100., 30., 100.], max));
+    }
+}

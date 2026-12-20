@@ -1,0 +1,998 @@
+{
+  "date": "2026-12-20",
+  "software": "Shinka 0.5.0",
+  "engine": "llama-completion b13530 5ceda6dfc",
+  "machine": "Kaji, Ryzen 9 3900, RX 6700 XT 12 GiB",
+  "baseline": "kaji-qwen4.json",
+  "depth": "quick",
+  "objective": "balanced",
+  "context": 16384,
+  "reasoning": true,
+  "reference_context": 1024,
+  "validation_protocol": "Shinka replay followed by two independent llama-completion invocations with the selected parameters",
+  "models": [
+    {
+      "quant": "UD-IQ3_XXS",
+      "sha256": [
+        "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30",
+        "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      ],
+      "winner": {
+        "cpu_expert_prefix": 20,
+        "device": "Vulkan0",
+        "gpu_layers": 42,
+        "kv": "f16",
+        "threads": 12
+      },
+      "baseline_tps": 11.73,
+      "validation": [
+        {
+          "tokens_per_s": 23.852070242391775,
+          "runs": 366,
+          "answer": true,
+          "peak_mib": 10224,
+          "system_delta": {
+            "pswpin": 0,
+            "pswpout": 0,
+            "pgmajfault": 0
+          }
+        },
+        {
+          "answer": true,
+          "tokens_per_s": 24.590692624404717,
+          "runs": 366,
+          "peak_mib": 10224,
+          "system_delta": {
+            "pswpin": 3,
+            "pswpout": 0,
+            "pgmajfault": 5
+          }
+        },
+        {
+          "answer": true,
+          "tokens_per_s": 24.883300042288013,
+          "runs": 366,
+          "peak_mib": 10224,
+          "system_delta": {
+            "pswpin": 6,
+            "pswpout": 0,
+            "pgmajfault": 7
+          }
+        }
+      ],
+      "median_tps": 24.590692624404717,
+      "gain_percent": 109.63932331120816,
+      "trials": [
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 0,
+            "device": "cpu",
+            "gpu_layers": 0,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 22,
+            "psi_full_us": 1468115,
+            "psi_some_us": 1469760,
+            "swap_in_pages": 150,
+            "swap_out_pages": 2467,
+            "system_major_faults": 289
+          },
+          "decode_tps": 11.36768394807242,
+          "prompt_tps": 82.29185214415993,
+          "wall_ms": 17980,
+          "peak_mib": 47
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 0,
+            "device": "Vulkan0",
+            "gpu_layers": 24,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 417,
+            "psi_full_us": 49002,
+            "psi_some_us": 49002,
+            "swap_in_pages": 0,
+            "swap_out_pages": 0,
+            "system_major_faults": 4
+          },
+          "decode_tps": 13.801606506997416,
+          "prompt_tps": 182.70401948842874,
+          "wall_ms": 12653,
+          "peak_mib": 10264
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 0,
+            "device": "Vulkan0",
+            "gpu_layers": 12,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 412,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 4,
+            "swap_out_pages": 0,
+            "system_major_faults": 4
+          },
+          "decode_tps": 11.883823739126301,
+          "prompt_tps": 146.58483061308462,
+          "wall_ms": 11426,
+          "peak_mib": 5266
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 41,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 163,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 0,
+            "swap_out_pages": 0,
+            "system_major_faults": 0
+          },
+          "decode_tps": 16.827651196446002,
+          "prompt_tps": 158.57658197914702,
+          "wall_ms": 10330,
+          "peak_mib": 3214
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 20,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 161,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 0,
+            "swap_out_pages": 0,
+            "system_major_faults": 0
+          },
+          "decode_tps": 21.970939770330443,
+          "prompt_tps": 254.88403521672595,
+          "wall_ms": 11757,
+          "peak_mib": 10644
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 20,
+            "device": "Vulkan0",
+            "gpu_layers": 32,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 418,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 1,
+            "swap_out_pages": 0,
+            "system_major_faults": 4
+          },
+          "decode_tps": 16.915512652803464,
+          "prompt_tps": 214.95374094931617,
+          "wall_ms": 12148,
+          "peak_mib": 10087
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 30,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 178,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 0,
+            "swap_out_pages": 0,
+            "system_major_faults": 0
+          },
+          "decode_tps": 18.757503001200483,
+          "prompt_tps": 190.06405862716693,
+          "wall_ms": 11209,
+          "peak_mib": 6908
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 20,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16_cpu",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 401,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 25805,
+            "swap_out_pages": 0,
+            "system_major_faults": 26099
+          },
+          "decode_tps": 9.543198880264665,
+          "prompt_tps": 229.5055564503141,
+          "wall_ms": 12974,
+          "peak_mib": 10143
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 20,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "q8_0_k_f16_v",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 181,
+            "psi_full_us": 58,
+            "psi_some_us": 59,
+            "swap_in_pages": 1,
+            "swap_out_pages": 0,
+            "system_major_faults": 2
+          },
+          "decode_tps": 25.45220076695965,
+          "prompt_tps": 248.562167190763,
+          "wall_ms": 12006,
+          "peak_mib": 10537
+        },
+        {
+          "stage": "warmup",
+          "candidate": {
+            "cpu_expert_prefix": 20,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 184,
+            "psi_full_us": 185,
+            "psi_some_us": 185,
+            "swap_in_pages": 0,
+            "swap_out_pages": 0,
+            "system_major_faults": 1
+          },
+          "decode_tps": 22.83591632920257,
+          "prompt_tps": 253.02345769132125,
+          "wall_ms": 11813,
+          "peak_mib": 10644
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 20,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 165,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 0,
+            "swap_out_pages": 0,
+            "system_major_faults": 0
+          },
+          "decode_tps": 24.23615711492786,
+          "prompt_tps": 255.0183434247025,
+          "wall_ms": 11691,
+          "peak_mib": 10644
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 20,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 15017,
+          "activity": {
+            "process_major_faults": 210,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 3,
+            "swap_out_pages": 0,
+            "system_major_faults": 3
+          },
+          "decode_tps": 14.40341072766031,
+          "prompt_tps": 491.13218117698386,
+          "wall_ms": 41011,
+          "peak_mib": 10664
+        },
+        {
+          "stage": "warmup",
+          "candidate": {
+            "cpu_expert_prefix": 30,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 167,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 0,
+            "swap_out_pages": 0,
+            "system_major_faults": 0
+          },
+          "decode_tps": 19.49317738791423,
+          "prompt_tps": 194.52375806249788,
+          "wall_ms": 11077,
+          "peak_mib": 6908
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 30,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 167,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 1,
+            "swap_out_pages": 0,
+            "system_major_faults": 1
+          },
+          "decode_tps": 18.795343766837494,
+          "prompt_tps": 195.6238226344008,
+          "wall_ms": 11001,
+          "peak_mib": 6908
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 30,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 15017,
+          "activity": {
+            "process_major_faults": 214,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 2293,
+            "swap_out_pages": 0,
+            "system_major_faults": 2341
+          },
+          "decode_tps": 12.489072061945798,
+          "prompt_tps": 342.09720599732833,
+          "wall_ms": 52719,
+          "peak_mib": 6923
+        },
+        {
+          "stage": "warmup",
+          "candidate": {
+            "cpu_expert_prefix": 20,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16_cpu",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 391,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 1,
+            "swap_out_pages": 0,
+            "system_major_faults": 2
+          },
+          "decode_tps": 9.50793278525383,
+          "prompt_tps": 232.5486516258007,
+          "wall_ms": 12865,
+          "peak_mib": 10143
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 20,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16_cpu",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 395,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 1,
+            "swap_out_pages": 0,
+            "system_major_faults": 1
+          },
+          "decode_tps": 9.597850081581726,
+          "prompt_tps": 222.83711171827827,
+          "wall_ms": 12868,
+          "peak_mib": 10143
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 20,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16_cpu",
+            "threads": 12
+          },
+          "prompt_tokens": 15017,
+          "activity": {
+            "process_major_faults": 598,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 48,
+            "swap_out_pages": 0,
+            "system_major_faults": 62
+          },
+          "decode_tps": 6.462146897523274,
+          "prompt_tps": 417.79401311222733,
+          "wall_ms": 47502,
+          "peak_mib": 10158
+        },
+        {
+          "stage": "validation",
+          "candidate": {
+            "cpu_expert_prefix": 20,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 15017,
+          "activity": {
+            "process_major_faults": 219,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 6,
+            "swap_out_pages": 0,
+            "system_major_faults": 8
+          },
+          "decode_tps": 15.30565390855382,
+          "prompt_tps": 493.79638897621015,
+          "wall_ms": 40453,
+          "peak_mib": 10664
+        }
+      ]
+    },
+    {
+      "quant": "UD-Q4_K_M",
+      "sha256": [
+        "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433",
+        "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      ],
+      "winner": {
+        "cpu_expert_prefix": 27,
+        "device": "Vulkan0",
+        "gpu_layers": 42,
+        "kv": "f16",
+        "threads": 12
+      },
+      "baseline_tps": 11.46,
+      "validation": [
+        {
+          "tokens_per_s": 19.80683897631161,
+          "runs": 134,
+          "answer": true,
+          "peak_mib": 9916,
+          "system_delta": {
+            "pswpin": 120,
+            "pswpout": 0,
+            "pgmajfault": 150
+          }
+        },
+        {
+          "answer": true,
+          "tokens_per_s": 19.862975117917884,
+          "runs": 134,
+          "peak_mib": 9916,
+          "system_delta": {
+            "pswpin": 486,
+            "pswpout": 0,
+            "pgmajfault": 566
+          }
+        },
+        {
+          "answer": true,
+          "tokens_per_s": 20.153830882286588,
+          "runs": 134,
+          "peak_mib": 9916,
+          "system_delta": {
+            "pswpin": 74,
+            "pswpout": 0,
+            "pgmajfault": 78
+          }
+        }
+      ],
+      "median_tps": 19.862975117917884,
+      "gain_percent": 73.32439020870754,
+      "trials": [
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 0,
+            "device": "cpu",
+            "gpu_layers": 0,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 241837,
+            "psi_full_us": 5727580,
+            "psi_some_us": 5739383,
+            "swap_in_pages": 230589,
+            "swap_out_pages": 941145,
+            "system_major_faults": 266904
+          },
+          "decode_tps": 7.568113017154389,
+          "prompt_tps": 48.5811096190597,
+          "wall_ms": 37287,
+          "peak_mib": 47
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 0,
+            "device": "Vulkan0",
+            "gpu_layers": 18,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 506,
+            "psi_full_us": 421204,
+            "psi_some_us": 421593,
+            "swap_in_pages": 8439,
+            "swap_out_pages": 0,
+            "system_major_faults": 12516
+          },
+          "decode_tps": 12.009319231723818,
+          "prompt_tps": 160.386678838963,
+          "wall_ms": 17553,
+          "peak_mib": 10300
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 0,
+            "device": "Vulkan0",
+            "gpu_layers": 9,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 415,
+            "psi_full_us": 27,
+            "psi_some_us": 57,
+            "swap_in_pages": 2231,
+            "swap_out_pages": 0,
+            "system_major_faults": 2343
+          },
+          "decode_tps": 9.933380130590837,
+          "prompt_tps": 128.34529638256404,
+          "wall_ms": 13094,
+          "peak_mib": 5487
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 41,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 169,
+            "psi_full_us": 39,
+            "psi_some_us": 161,
+            "swap_in_pages": 800,
+            "swap_out_pages": 0,
+            "system_major_faults": 859
+          },
+          "decode_tps": 16.90845761049677,
+          "prompt_tps": 136.8149584354556,
+          "wall_ms": 11423,
+          "peak_mib": 3506
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 27,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 159,
+            "psi_full_us": 65,
+            "psi_some_us": 125,
+            "swap_in_pages": 751,
+            "swap_out_pages": 0,
+            "system_major_faults": 779
+          },
+          "decode_tps": 20.643527565990475,
+          "prompt_tps": 186.46476615573624,
+          "wall_ms": 13046,
+          "peak_mib": 10334
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 27,
+            "device": "Vulkan0",
+            "gpu_layers": 32,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 417,
+            "psi_full_us": 110,
+            "psi_some_us": 350,
+            "swap_in_pages": 7438,
+            "swap_out_pages": 0,
+            "system_major_faults": 8125
+          },
+          "decode_tps": 15.360039321700665,
+          "prompt_tps": 171.44633195084538,
+          "wall_ms": 13255,
+          "peak_mib": 9737
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 37,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 165,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 5284,
+            "swap_out_pages": 0,
+            "system_major_faults": 5351
+          },
+          "decode_tps": 16.95183418845919,
+          "prompt_tps": 145.92850925351735,
+          "wall_ms": 11730,
+          "peak_mib": 5195
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 27,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16_cpu",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 527,
+            "psi_full_us": 341713,
+            "psi_some_us": 342490,
+            "swap_in_pages": 13778,
+            "swap_out_pages": 3364,
+            "system_major_faults": 14846
+          },
+          "decode_tps": 9.313357216920508,
+          "prompt_tps": 166.23784000985114,
+          "wall_ms": 14666,
+          "peak_mib": 9852
+        },
+        {
+          "stage": "screen",
+          "candidate": {
+            "cpu_expert_prefix": 27,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "q8_0_k_f16_v",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 173,
+            "psi_full_us": 19321,
+            "psi_some_us": 19321,
+            "swap_in_pages": 14687,
+            "swap_out_pages": 0,
+            "system_major_faults": 15611
+          },
+          "decode_tps": 20.24564718585504,
+          "prompt_tps": 190.7616334848023,
+          "wall_ms": 13281,
+          "peak_mib": 10227
+        },
+        {
+          "stage": "warmup",
+          "candidate": {
+            "cpu_expert_prefix": 27,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 175,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 3112,
+            "swap_out_pages": 0,
+            "system_major_faults": 3657
+          },
+          "decode_tps": 20.991645325160583,
+          "prompt_tps": 194.82664985511428,
+          "wall_ms": 13026,
+          "peak_mib": 10334
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 27,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 161,
+            "psi_full_us": 9,
+            "psi_some_us": 9,
+            "swap_in_pages": 4126,
+            "swap_out_pages": 0,
+            "system_major_faults": 4300
+          },
+          "decode_tps": 20.646084814116417,
+          "prompt_tps": 194.77708844322606,
+          "wall_ms": 12818,
+          "peak_mib": 10341
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 27,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 15017,
+          "activity": {
+            "process_major_faults": 212,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 2244,
+            "swap_out_pages": 0,
+            "system_major_faults": 2508
+          },
+          "decode_tps": 13.497583932476088,
+          "prompt_tps": 320.24112875348214,
+          "wall_ms": 57689,
+          "peak_mib": 10361
+        },
+        {
+          "stage": "warmup",
+          "candidate": {
+            "cpu_expert_prefix": 37,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 168,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 355,
+            "swap_out_pages": 0,
+            "system_major_faults": 379
+          },
+          "decode_tps": 17.097524278484475,
+          "prompt_tps": 146.67997175052398,
+          "wall_ms": 11814,
+          "peak_mib": 5195
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 37,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 163,
+            "psi_full_us": 0,
+            "psi_some_us": 0,
+            "swap_in_pages": 84,
+            "swap_out_pages": 0,
+            "system_major_faults": 90
+          },
+          "decode_tps": 16.99139102854554,
+          "prompt_tps": 142.29209543833176,
+          "wall_ms": 11865,
+          "peak_mib": 5195
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 37,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 15017,
+          "activity": {
+            "process_major_faults": 192,
+            "psi_full_us": 1,
+            "psi_some_us": 1,
+            "swap_in_pages": 1357,
+            "swap_out_pages": 0,
+            "system_major_faults": 1408
+          },
+          "decode_tps": 12.022987952966073,
+          "prompt_tps": 227.66162239340179,
+          "wall_ms": 74671,
+          "peak_mib": 5212
+        },
+        {
+          "stage": "warmup",
+          "candidate": {
+            "cpu_expert_prefix": 27,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16_cpu",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 392,
+            "psi_full_us": 635903,
+            "psi_some_us": 638419,
+            "swap_in_pages": 45,
+            "swap_out_pages": 1762,
+            "system_major_faults": 56
+          },
+          "decode_tps": 9.311969605731207,
+          "prompt_tps": 167.53427431206444,
+          "wall_ms": 14656,
+          "peak_mib": 9852
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 27,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16_cpu",
+            "threads": 12
+          },
+          "prompt_tokens": 513,
+          "activity": {
+            "process_major_faults": 441,
+            "psi_full_us": 132008,
+            "psi_some_us": 132567,
+            "swap_in_pages": 3108,
+            "swap_out_pages": 8489,
+            "system_major_faults": 3299
+          },
+          "decode_tps": 9.250351513357508,
+          "prompt_tps": 172.42016744586243,
+          "wall_ms": 14456,
+          "peak_mib": 9852
+        },
+        {
+          "stage": "measurement",
+          "candidate": {
+            "cpu_expert_prefix": 27,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16_cpu",
+            "threads": 12
+          },
+          "prompt_tokens": 15017,
+          "activity": {
+            "process_major_faults": 654,
+            "psi_full_us": 319129,
+            "psi_some_us": 320092,
+            "swap_in_pages": 4642,
+            "swap_out_pages": 5135,
+            "system_major_faults": 4864
+          },
+          "decode_tps": 6.333202447149426,
+          "prompt_tps": 275.5931667135868,
+          "wall_ms": 66802,
+          "peak_mib": 9868
+        },
+        {
+          "stage": "validation",
+          "candidate": {
+            "cpu_expert_prefix": 27,
+            "device": "Vulkan0",
+            "gpu_layers": 42,
+            "kv": "f16",
+            "threads": 12
+          },
+          "prompt_tokens": 15017,
+          "activity": {
+            "process_major_faults": 309,
+            "psi_full_us": 9246,
+            "psi_some_us": 9247,
+            "swap_in_pages": 4782,
+            "swap_out_pages": 0,
+            "system_major_faults": 5153
+          },
+          "decode_tps": 13.736263736263735,
+          "prompt_tps": 320.63805628044486,
+          "wall_ms": 57859,
+          "peak_mib": 10357
+        }
+      ]
+    }
+  ],
+  "system_page_bytes": 4096
+}

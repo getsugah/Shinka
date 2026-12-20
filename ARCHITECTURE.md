@@ -1,0 +1,46 @@
+# Architecture et compatibilité
+
+Le binaire Rust utilise la cible x86-64 standard. La sélection des instructions de calcul appartient à la distribution de llama.cpp utilisée.
+
+- src/hardware.rs lit procfs, sysfs, DRM et hwmon sans privilèges. Les valeurs absentes restent nulles. Les caches décrivent CPU0. Les compteurs VRAM dépendent du pilote. Les versions Mesa, les domaines powercap et la topologie complète restent à intégrer.
+- src/model.rs inspecte les métadonnées GGUF v2/v3 little-endian avec limites de taille. Les descripteurs de tenseurs sont contrôlés, mais la compatibilité des quantifications et le contenu des poids exigent un essai du moteur.
+- src/engine.rs encapsule llama-completion. Chaque commande a son propre groupe de processus et des sorties temporaires. Un délai et une surveillance de la taille des sorties limitent les essais. La fin du parent entraîne celle du moteur direct. Un processus séparé facilite les changements de version et isole les plantages. Une bibliothèque donnerait un accès plus précis aux tokens et éviterait les rechargements, au prix d’un couplage ABI et d’un risque de plantage partagé.
+- src/main.rs orchestre la CLI. Les mesures, la supervision, SQLite et la sélection sont séparées. L’API et Qt seront des clients du cœur headless.
+
+## Qwen4
+
+Le [registre b13530](https://github.com/ggml-org/llama.cpp/blob/b13530/src/llama-arch.cpp) expose qwen4exp avec [une implémentation spécifique](https://github.com/ggml-org/llama.cpp/blob/b13530/src/models/qwen4exp.cpp). Aucun alias générique qwen4 n’est présumé. Un [incident Vulkan sur gfx1151](https://github.com/ggml-org/llama.cpp/issues/29028) illustre la nécessité de tester le premier décodage. Il ne permet aucune conclusion sur NAVI22 ou sur la version locale.
+
+Sur Kaji, les essais historiques b13530 ont chargé IQ3_XXS et Q4_K_M en mode hybride Vulkan, et IQ3_XXS en CPU. Le parcours Quick a ensuite été validé sur ces deux variantes avec Shinka 0.5.0 (voir TESTING.md). HIP reste à valider. Les contrôles de placement et de décodage dépendent des journaux de b13530.
+
+## Accès réseau
+
+Le serveur Rust expose une liste restreinte de routes HTTP et démarre llama-server sur un socket Unix privé. Le réseau utilise TLS et un jeton Bearer. Les endpoints de gestion sont en lecture seule. La sélection du profil et les imports restent locaux. Les modèles sont contrôlés par empreinte avant utilisation. Voir SERVER.md.
+
+## Mesures de phase 2
+
+benchmark.rs utilise les compteurs common_perf_print de llama-completion. Les débits correspondent aux tokens du prompt et aux opérations de décodage divisés par les durées respectives. Un compteur absent ou invalide rend l’essai inutilisable. La médiane exclut la chauffe. Chaque processus recharge le modèle, donc la chauffe ne conserve pas le contexte du moteur.
+
+monitor.rs échantillonne le maximum RSS du processus, la VRAM globale par carte, la pression mémoire et les capteurs accessibles. Intervalle cible de 100 ms puis 1 s après 100 échantillons. Une mesure courte peut manquer les pics. first_output_ms est la première sortie observée par sondage à 25 ms, démarrage inclus. Le tampon de sortie empêche de l’assimiler à un TTFT exact. La puissance instantanée ne mesure pas l’énergie consommée.
+
+storage.rs enregistre chaque répétition séparément. Les tables runs et trials relient configuration et résultats JSON par identifiant. Un arrêt brutal peut laisser une session running.
+
+## Interruptions et mémoire
+
+Un verrou de fichier exclusif par base empêche les benchmarks concurrents. La lecture reste possible. Une reprise explicite accepte cancelled ou running après libération du verrou. Une transaction crée la session liée par resumed_from, copie les mesures réussies hors chauffe et marque interrupted une ancienne session running. Le contrôle compare les identifiants matériels disponibles et ignore les variations de charge et de mémoire libre. Les versions Mesa ne sont pas encore couvertes.
+
+Le processus expérimental hérite des limites système. RLIMIT_AS peut les resserrer. Shinka vérifie la réserve avant le lancement et pendant la boucle de supervision, toutes les 25 ms environ. Un SIGKILL accompagné d’une hausse de oom_kill dans le cgroup partagé suggère un OOM sans établir sa cause avec certitude. Les messages explicites de manque de mémoire GPU, d’allocation et de mappage sont distingués. Un SIGKILL seul reste sans attribution.
+
+## Optimisation
+
+optimizer.rs pilote les candidats, le calibrage et la sélection. engine.rs lance le tokenizer et le moteur avec les limites de monitor.rs. benchmark.rs fournit les compteurs et médianes. Les recherches occupent des sessions SQLite marquées optimization. Les commandes profiles exposent uniquement les sessions terminées avec succès. L’identifiant du profil donne accès aux essais dans history.
+
+## Fragments et tenseurs
+
+Pour chaque fragment, vérifier la numérotation sur disque et dans split.no, split.count et split.tensors.count. Contrôler version, unicité des noms et offsets alignés. Les métadonnées principales viennent du premier fragment. Une empreinte multifichier est le SHA-256 de la concaténation ordonnée des empreintes binaires SHA-256. Un modèle simple garde son empreinte originale. La cohérence structurelle ne prouve pas la provenance des fragments.
+
+Les intervalles entre offsets donnent des tailles incluant le remplissage. layer_bytes associe chaque bloc à deux tailles, poids ordinaires puis experts identifiés par _exps. ou .experts. Les tenseurs globaux hors sortie, les formats convertis au chargement, le cache et les buffers empêchent de déduire une occupation exacte. Les experts partagés restent dans les poids ordinaires.
+
+## Observabilité
+
+Les deltas pswpin, pswpout et pgmajfault de /proc/vmstat concernent toute la machine. Les deux premiers comptent des pages. La PSI mémoire mesure les temps cumulés de blocage en microsecondes. Le champ 12 de /proc/PID/stat donne les défauts majeurs du processus observés avant sa récupération. Une page de fichier mappé peut causer un défaut majeur sans swap. Des valeurs absentes restent nulles. Les comparaisons entre répétitions avec et sans activité de swap exigent la même configuration et le même remplissage. Ce sont des associations, sensibles aux autres activités système.

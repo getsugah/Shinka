@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-20",
+  "source": "unsloth/Qwen4-35B-A3B-GGUF",
+  "architecture": "qwen4exp",
+  "cpu": "Ryzen 9 3900",
+  "gpu": "RX 6700 XT 12 GiB",
+  "engine": "llama-completion b13530 5ceda6dfc",
+  "device": "Vulkan0",
+  "gpu_layers": 14,
+  "threads": 12,
+  "lazy_mode": "on",
+  "context": 1024,
+  "tokens": 896,
+  "seed": 42,
+  "temperature": 0,
+  "prompt": "<|im_start|>user\nRéponds uniquement en JSON avec les clés \"calcul\", \"capitale\", \"code\". Calcule 17 × 23. Quelle est la capitale du Japon ? Recopie le code K7M4.<|im_end|>\n<|im_start|>assistant\n<think>",
+  "expected": {
+    "calcul": 391,
+    "capitale": "Tokyo",
+    "code": "K7M4"
+  },
+  "measurements": [
+    {
+      "quant": "UD-IQ3_XXS",
+      "sha256": [
+        "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30",
+        "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      ],
+      "bytes": 28735222048,
+      "prompt_tokens": 55,
+      "prompt_tps": 23.21,
+      "decode_tps": 11.73,
+      "runs": 545,
+      "min_ram_mib": 21353,
+      "peak_vram_mib": 6019,
+      "max_rss_mib": 16741,
+      "stop": null,
+      "exit": 0,
+      "seconds": 56.48
+    },
+    {
+      "quant": "UD-Q4_K_M",
+      "sha256": [
+        "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433",
+        "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      ],
+      "bytes": 35184587040,
+      "prompt_tokens": 55,
+      "prompt_tps": 20.98,
+      "decode_tps": 11.46,
+      "runs": 84,
+      "min_ram_mib": 23224,
+      "peak_vram_mib": 8029,
+      "max_rss_mib": 22847,
+      "stop": null,
+      "exit": 0,
+      "seconds": 21.82
+    }
+  ]
+}
