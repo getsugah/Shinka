@@ -5,6 +5,7 @@
 - Barre de droite : quantification, taille, couches, experts et compatibilité MTP du modèle.
 - Réglages du moteur par modèle : MTP, type et emplacement du cache KV, batch, ubatch, cache des discussions, couches sur la carte, experts en mémoire, cache d’experts, threads, Flash Attention. Retour aux valeurs d’origine en un clic.
 - Compactage : le début d’une longue discussion devient un résumé au lieu d’être oublié, automatiquement ou à la demande.
+- Correction : « Réflexion : sans » était refusé par Qwen4.
 - `serve` accepte ces réglages en options ; `/api/status` les indique.
 
 ## 0.12.1 — 2026-12-20

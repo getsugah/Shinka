@@ -66,6 +66,8 @@ struct Api {
     params: Value,
     tuning: Value,
     split: Option<Value>,
+    /// gpt-oss has no thinking switch: the lowest effort is the closest.
+    effort_only: bool,
 }
 type Http<T> = std::result::Result<T, StatusCode>;
 async fn authorize(
@@ -190,8 +192,8 @@ fn payload(mut data: Value, chat: bool, context: u32) -> Http<Value> {
             "chat_template_kwargs".into(),
             json!({"enable_thinking":false}),
         );
-        // Templates without this switch (gpt-oss) need an empty budget.
-        map.insert("reasoning_effort".into(), json!("low"));
+        // Qwen4 refuses an effort level next to this switch.
+        map.remove("reasoning_effort");
         map.insert("thinking_budget_tokens".into(), json!(0));
     }
     if chat {
@@ -226,12 +228,11 @@ fn payload(mut data: Value, chat: bool, context: u32) -> Http<Value> {
     Ok(data)
 }
 async fn chat(State(api): State<Api>, Json(v): Json<Value>) -> Http<Response> {
-    relay(
-        &api,
-        "/v1/chat/completions",
-        Some(payload(v, true, api.context)?),
-    )
-    .await
+    let mut body = payload(v, true, api.context)?;
+    if api.effort_only && body["chat_template_kwargs"]["enable_thinking"] == false {
+        body["reasoning_effort"] = json!("low");
+    }
+    relay(&api, "/v1/chat/completions", Some(body)).await
 }
 async fn complete(State(api): State<Api>, Json(v): Json<Value>) -> Http<Response> {
     relay(
@@ -339,6 +340,7 @@ pub fn serve(engine: Llama, o: Options) -> Result<Value> {
         split: crate::placement::split(&loaded.model, &c.json()),
         params: c.json(),
         tuning: o.tuning.json(),
+        effort_only: loaded.model["metadata"]["general.architecture"] == "gpt-oss",
     };
     let mut cmd = Command::new(engine.0.with_file_name("llama-server"));
     for (name, _) in std::env::vars_os() {
@@ -472,6 +474,7 @@ mod tests {
         let plain = payload(plain, true, 512).unwrap();
         assert_eq!(plain["chat_template_kwargs"]["enable_thinking"], false);
         assert_eq!(plain["thinking_budget_tokens"], 0);
+        assert!(plain.get("reasoning_effort").is_none());
         assert!(payload(json!({"prompt":"Hi","tools":body["tools"]}), false, 512).is_err());
     }
     #[test]
