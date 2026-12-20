@@ -95,6 +95,7 @@ Window {
         onTriggered: bridge.request(win.address, win.token, "/api/status")
     }
     onRemoteChanged: ready = false
+    onClosing: chat.leave()
 
     Connections {
         target: bridge
@@ -182,7 +183,7 @@ Window {
             currentIndex: win.page
             Layout.fillWidth: true; Layout.fillHeight: true
             ModelsPage { app: win }
-            ChatPage { app: win }
+            ChatPage { id: chat; app: win }
             AdvancedPage { app: win }
         }
     }

@@ -23,7 +23,7 @@ mkdir -p "$ui/usr/bin" "$ui/usr/share/shinka"
 cp -r ../Sora/ui/Sora "$ui/usr/share/shinka/"
 install -m644 ui/*.qml "$ui/usr/share/shinka/"
 /usr/lib/qt6/libexec/moc ui/main.cpp -o "$root/main.moc"
-g++ -std=c++17 -O2 -Wl,-z,relro,-z,now -fstack-protector-strong -I"$root" ui/main.cpp -o "$ui/usr/bin/shinka-ui" $(pkg-config --cflags --libs Qt6Quick Qt6Network)
+g++ -std=c++17 -O2 -Wl,-z,relro,-z,now -fstack-protector-strong -I"$root" -Iui ui/main.cpp -o "$ui/usr/bin/shinka-ui" $(pkg-config --cflags --libs Qt6Quick Qt6Network)
 install -Dm644 ui/org.sora.Shinka.desktop "$ui/usr/share/applications/org.sora.Shinka.desktop"
 install -Dm644 ui/org.sora.Shinka.svg "$ui/usr/share/icons/hicolor/scalable/apps/org.sora.Shinka.svg"
 install -Dm644 ui/org.sora.Shinka.metainfo.xml "$ui/usr/share/metainfo/org.sora.Shinka.metainfo.xml"

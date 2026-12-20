@@ -92,3 +92,7 @@ Durée du réglage : 2 min 18, contre 5 min 45 avant l’abandon anticipé. Le p
 Machine virtuelle Sora à un écran, sans GPU : ajout d’un fichier, réglage, discussion, page Avancé, thème clair, avancement et annulation d’un téléchargement rejoué. Discussion suivie et interruption avec Gemma 4 12B servi par Kaji. Tests cargo et tests/api.sh réussis en fr_FR.UTF-8.
 
 Non vérifié : RX 7800 XT, les sept autres modèles du catalogue, téléchargement réel depuis la fenêtre, Deep et MoE avec la version 0.7.0, RPM.
+
+## Version 0.8.0, 20 décembre 2026
+
+`bash tests/discussions.sh` : enregistrement, reprise, recherche, identifiants refusés, droits du fichier. Machine virtuelle : recherche « pate repos », ouverture au bon message, suite de la discussion avec un autre modèle, fermeture, réouverture, suppression. Non vérifié : fermeture pendant une réponse, plusieurs centaines de discussions.

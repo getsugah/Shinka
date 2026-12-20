@@ -19,6 +19,8 @@
 #include <QTimer>
 #include <unistd.h>
 
+#include "discussions.h"
+
 // Les réponses d'un modèle sont affichées en Markdown : aucune image ne doit être chargée.
 class Offline : public QNetworkAccessManager {
 public:
@@ -41,6 +43,7 @@ class Bridge : public QObject {
   Q_OBJECT
   Q_PROPERTY(bool dark READ dark NOTIFY darkChanged)
   QProcess task, server;
+  Discussions saved;
   QNetworkAccessManager http;
   QString action;
   bool ownsServer = false;
@@ -271,6 +274,13 @@ public:
       stream->abort();
     }
   }
+  Q_INVOKABLE QVariantList discussions(QString query) { return saved.list(query); }
+  Q_INVOKABLE QVariantMap discussion(QString id) { return saved.load(id); }
+  Q_INVOKABLE QString saveDiscussion(QString id, QString title, QString model,
+                                     QString messages) {
+    return saved.save(id, title, model, messages);
+  }
+  Q_INVOKABLE bool deleteDiscussion(QString id) { return saved.remove(id); }
   Q_INVOKABLE void openLink(QUrl url) {
     if (url.scheme() == "https" || url.scheme() == "http")
       QDesktopServices::openUrl(url);

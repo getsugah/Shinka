@@ -1,5 +1,9 @@
 # Historique
 
+## 0.8.0 — 2026-12-20
+
+Discussions enregistrées automatiquement dans ~/.local/share/shinka/discussions, liste, recherche sans accents ni casse dans les titres et les messages, reprise avec le modèle de son choix, suppression.
+
 ## 0.7.0 — 2026-12-20
 
 - Catalogue de huit modèles avec estimation pour la machine (idéal, utilisable mais plus lent, trop gros), choix de la version, téléchargement vérifié et repris après une coupure, suppression.
