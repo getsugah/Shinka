@@ -4,6 +4,6 @@ cd "$(dirname "$0")/.."
 out="$PWD/target/packages"
 stage=$(cat "$out/staging")
 mkdir -p "$out/rpm/SOURCES"
-tar --sort=name --mtime=@1797724800 --owner=0 --group=0 -cf "$out/rpm/SOURCES/shinka.tar" \
+tar --sort=name --mtime="@${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}" --owner=0 --group=0 -cf "$out/rpm/SOURCES/shinka.tar" \
     -C "$stage/shinka" usr -C "$stage/shinka-engine" usr -C "$stage/shinka-cli" usr -C "$stage/shinka-server" usr
 rpmbuild --dbpath "$out/rpm/db" --define "_topdir $out/rpm" -bb packaging/shinka.spec

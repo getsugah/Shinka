@@ -1,0 +1,265 @@
+[
+ {
+  "id": "qwen4-35b",
+  "name": "Qwen4 35B",
+  "publisher": "Alibaba",
+  "summary": "Le plus capable de la liste. Prévoir beaucoup de mémoire.",
+  "license": "Apache 2.0",
+  "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+  "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+  "variants": [
+   {
+    "name": "Qwen4-35B-A3B-UD-Q4_K_M",
+    "bytes": 35184587040,
+    "files": [
+     {
+      "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+      "bytes": 23664328800,
+      "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433"
+     },
+     {
+      "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+      "bytes": 11520258240,
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+     }
+    ]
+   },
+   {
+    "name": "Qwen4-35B-A3B-UD-IQ3_XXS",
+    "bytes": 28735222048,
+    "files": [
+     {
+      "path": "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+      "bytes": 17214963808,
+      "sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30"
+     },
+     {
+      "path": "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+      "bytes": 11520258240,
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gemma-4-26b",
+  "name": "Gemma 4 26B",
+  "publisher": "Google",
+  "summary": "Polyvalent et rapide pour sa taille.",
+  "license": "Apache 2.0",
+  "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+  "revision": "c099eb48e663fd284577b04978a94ffccb261841",
+  "variants": [
+   {
+    "name": "gemma-4-26B-A4B-it-UD-Q4_K_M",
+    "bytes": 16947541728,
+    "files": [
+     {
+      "path": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+      "bytes": 16947541728,
+      "sha256": "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f"
+     }
+    ]
+   },
+   {
+    "name": "gemma-4-26B-A4B-it-UD-Q3_K_M",
+    "bytes": 12728497888,
+    "files": [
+     {
+      "path": "gemma-4-26B-A4B-it-UD-Q3_K_M.gguf",
+      "bytes": 12728497888,
+      "sha256": "811882f6df81c8ea204a5d382f196d6bd601245091786912d4c70df41cdfa052"
+     }
+    ]
+   },
+   {
+    "name": "gemma-4-26B-A4B-it-UD-IQ3_XXS",
+    "bytes": 11416548832,
+    "files": [
+     {
+      "path": "gemma-4-26B-A4B-it-UD-IQ3_XXS.gguf",
+      "bytes": 11416548832,
+      "sha256": "3b7aec683e176e1d957d007e0fb590611d82aec4db358d99b7f9714b6bc7bfc2"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "qwen3.8-27b",
+  "name": "Qwen3.8 27B",
+  "publisher": "Alibaba",
+  "summary": "Bon en raisonnement et en code. Lent s'il déborde de la carte graphique.",
+  "license": "Apache 2.0",
+  "repo": "unsloth/Qwen3.8-27B-GGUF",
+  "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+  "variants": [
+   {
+    "name": "Qwen3.8-27B-UD-Q4_K_M",
+    "bytes": 16564259744,
+    "files": [
+     {
+      "path": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "bytes": 16564259744,
+      "sha256": "1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529"
+     }
+    ]
+   },
+   {
+    "name": "Qwen3.8-27B-UD-Q3_K_XL",
+    "bytes": 13146393504,
+    "files": [
+     {
+      "path": "Qwen3.8-27B-UD-Q3_K_XL.gguf",
+      "bytes": 13146393504,
+      "sha256": "7b20f0679da6f5c6ec7971e241630f44fe1e123e5c99bfea90c433268b355723"
+     }
+    ]
+   },
+   {
+    "name": "Qwen3.8-27B-UD-IQ3_XXS",
+    "bytes": 10934860704,
+    "files": [
+     {
+      "path": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+      "bytes": 10934860704,
+      "sha256": "c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gpt-oss-20b",
+  "name": "gpt-oss 20B",
+  "publisher": "OpenAI",
+  "summary": "Raisonnement et code, surtout en anglais.",
+  "license": "Apache 2.0",
+  "repo": "ggml-org/gpt-oss-20b-GGUF",
+  "revision": "41e8a94d15d62070b36cf4553a0250717ecf46b8",
+  "variants": [
+   {
+    "name": "gpt-oss-20b-MXFP4",
+    "bytes": 12109566624,
+    "files": [
+     {
+      "path": "gpt-oss-20b-MXFP4.gguf",
+      "bytes": 12109566624,
+      "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gemma-4-12b",
+  "name": "Gemma 4 12B",
+  "publisher": "Google",
+  "summary": "Polyvalent, pour une carte graphique de 10 à 12 Go.",
+  "license": "Apache 2.0",
+  "repo": "unsloth/gemma-4-12b-it-GGUF",
+  "revision": "fc034cfff751157913579611efad8462ac1be606",
+  "variants": [
+   {
+    "name": "gemma-4-12b-it-Q5_K_M",
+    "bytes": 8413576000,
+    "files": [
+     {
+      "path": "gemma-4-12b-it-Q5_K_M.gguf",
+      "bytes": 8413576000,
+      "sha256": "32c554c7d1338a23837ae39b3db482213a4a642f96df3b2619f516a2375d16cd"
+     }
+    ]
+   },
+   {
+    "name": "gemma-4-12b-it-Q4_K_M",
+    "bytes": 7121861440,
+    "files": [
+     {
+      "path": "gemma-4-12b-it-Q4_K_M.gguf",
+      "bytes": 7121861440,
+      "sha256": "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "qwen3.5-9b",
+  "name": "Qwen3.5 9B",
+  "publisher": "Alibaba",
+  "summary": "Bon équilibre, pour une carte graphique de 8 Go.",
+  "license": "Apache 2.0",
+  "repo": "unsloth/Qwen3.5-9B-GGUF",
+  "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+  "variants": [
+   {
+    "name": "Qwen3.5-9B-Q5_K_M",
+    "bytes": 6577841376,
+    "files": [
+     {
+      "path": "Qwen3.5-9B-Q5_K_M.gguf",
+      "bytes": 6577841376,
+      "sha256": "dc2a39aef291f91a9116ad214058da0d86eb648743a124bd8c333787c4b9c91c"
+     }
+    ]
+   },
+   {
+    "name": "Qwen3.5-9B-Q4_K_M",
+    "bytes": 5680522464,
+    "files": [
+     {
+      "path": "Qwen3.5-9B-Q4_K_M.gguf",
+      "bytes": 5680522464,
+      "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gemma-4-e4b",
+  "name": "Gemma 4 E4B",
+  "publisher": "Google",
+  "summary": "Léger, conçu pour les petites machines.",
+  "license": "Apache 2.0",
+  "repo": "unsloth/gemma-4-E4B-it-GGUF",
+  "revision": "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
+  "variants": [
+   {
+    "name": "gemma-4-E4B-it-Q4_K_M",
+    "bytes": 4977171584,
+    "files": [
+     {
+      "path": "gemma-4-E4B-it-Q4_K_M.gguf",
+      "bytes": 4977171584,
+      "sha256": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "qwen3.5-4b",
+  "name": "Qwen3.5 4B",
+  "publisher": "Alibaba",
+  "summary": "Le plus léger. Réponses plus simples.",
+  "license": "Apache 2.0",
+  "repo": "unsloth/Qwen3.5-4B-GGUF",
+  "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+  "variants": [
+   {
+    "name": "Qwen3.5-4B-Q4_K_M",
+    "bytes": 2740937888,
+    "files": [
+     {
+      "path": "Qwen3.5-4B-Q4_K_M.gguf",
+      "bytes": 2740937888,
+      "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+     }
+    ]
+   }
+  ]
+ }
+]

@@ -1,5 +1,5 @@
 Name: shinka
-Version: 0.6.0
+Version: 0.7.0
 Release: 1%{?dist}
 Summary: Shinka desktop optimizer and local inference client
 License: LicenseRef-Proprietary AND MIT
@@ -21,7 +21,7 @@ Private engine binaries for Shinka.
 
 %package cli
 Summary: Shinka command line interface
-Requires: shinka-engine = %{version}-%{release}
+Requires: shinka-engine = %{version}-%{release}, curl, ca-certificates
 %description cli
 Local GGUF management, optimization and inference.
 

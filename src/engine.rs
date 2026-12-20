@@ -70,7 +70,9 @@ impl Llama {
                 command.env_remove(key);
             }
         }
+        // Measurements are parsed from the log: a French locale would print decimal commas.
         let mut child = command
+            .env("LC_ALL", "C.UTF-8")
             .args(args)
             .stdin(Stdio::null())
             .stdout(out.try_clone()?)
@@ -304,6 +306,9 @@ impl Llama {
             }
             if c.cache == Cache::Host {
                 args.push("--no-kv-offload")
+            }
+            if !c.flash {
+                args.extend(["--flash-attn", "off"])
             }
         }
         let (out, log) = self.call(&args, timeout, monitor)?;

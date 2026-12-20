@@ -1,5 +1,15 @@
 # Historique
 
+## 0.7.0 — 2026-12-20
+
+- Catalogue de huit modèles avec estimation pour la machine (idéal, utilisable mais plus lent, trop gros), choix de la version, téléchargement vérifié et repris après une coupure, suppression.
+- Discussion suivie, réponse affichée au fur et à mesure, réflexion repliée, interruption.
+- Interface en trois pages : Modèles, Discussion, Avancé. Thème clair ou sombre de Sora.
+- Correction : sur un système en français, le moteur écrivait ses mesures avec une virgule et toutes étaient refusées.
+- Correction : repli sans Flash Attention quand le pilote graphique plante (Mesa 25.0.7, textes longs), au lieu de retenir le processeur.
+- Réglage plus court : un candidat qui ne peut plus gagner est abandonné avant les longs textes.
+- Correction : l'ancienne interface restait affichée après une mise à jour (date identique des fichiers QML).
+
 ## 0.6.0 — 2026-12-20
 
 Activation des profils et vérification des modèles. Moteur CPU et Vulkan inclus. API texte, contrôle réseau TLS et jeton. Interface Qt6/QML avec Sora UI, démarrage du serveur, conversation et consultation distante. Paquets bureau et headless.

@@ -1,16 +1,28 @@
 # Shinka — 進化
 
-Version 0.6.0 expérimentale. Optimisation locale Quick et Deep, profils SQLite, CLI, serveur de texte et interface Qt 6 avec Sora UI.
+Version 0.7.0 expérimentale. Catalogue de modèles, réglage automatique, discussion, CLI, serveur de texte et interface Qt 6 avec Sora UI.
 
 ## Installation depuis le dépôt Sora
 
 Sur une machine Debian 13 amd64 déjà configurée avec le dépôt signé de Sora, utiliser `sudo apt update` puis `sudo apt install shinka`. Lancer Shinka depuis le menu ou avec `shinka-ui` sans sudo. Pour un serveur sans interface graphique, installer uniquement `shinka-server`. Le moteur llama.cpp b13530 CPU et Vulkan est inclus. Prévoir un pilote Vulkan fonctionnel pour utiliser le GPU.
 
-Choisir son fichier GGUF, adapter le contexte, lancer Quick puis activer le profil. Ouvrir Serveur, démarrer le moteur local et attendre que l’état indique ready. Le premier démarrage vérifie les empreintes des fichiers. Les modèles restent à leur emplacement. Le serveur lancé par la fenêtre s’arrête à sa fermeture.
+Page Modèles : télécharger un modèle proposé ou ajouter n’importe quel fichier GGUF, choisir Régler, puis Discuter. L’indication affichée est une estimation d’après la taille :
+
+- Idéal : tient dans la carte graphique (mémoire totale moins 1 Gio, puis 10 % de marge) ;
+- Utilisable, plus lent : déborde dans la mémoire du PC, ou aucune carte graphique ;
+- Trop gros : téléchargement du catalogue désactivé. Un fichier ajouté peut toujours être essayé.
+
+Les téléchargements vont dans ~/.local/share/shinka/models, sont vérifiés par SHA-256 et reprennent après une coupure. Les fichiers ajoutés restent à leur emplacement et ne sont jamais supprimés par Shinka. La discussion n’est pas enregistrée. Texte uniquement. Le serveur lancé par la fenêtre s’arrête à sa fermeture.
+
+Le moteur doit connaître l’architecture du modèle : un modèle plus récent que llama.cpp b13530 peut demander une mise à jour du moteur.
 
 ## Utilisation sans bureau
 
 ```sh
+shinka models catalog
+shinka models download gemma-4-12b
+shinka models list
+shinka models remove 1
 shinka models import /chemin/modele.gguf
 shinka optimize --model /chemin/modele.gguf --context 16384 --budget-seconds 7200
 shinka profiles list
@@ -37,7 +49,9 @@ target/release/shinka generate --model /chemin/modele.gguf --device cpu --prompt
 
 Les deux dernières commandes demandent llama-completion dans le PATH ou --engine /chemin/llama-completion. Pour Vulkan, remplacer cpu par l’identifiant exact donné par engine. Sortie JSON. Voir TESTING.md pour le moteur déjà disponible sur Kaji.
 
-Utiliser uniquement des moteurs et fichiers locaux de confiance. Le prompt est visible dans les arguments du processus. Hors optimisation, generate et benchmark demandent jusqu’à 99 couches sur GPU. Pour les gros modèles, préférer optimize. Se limiter aux petits modèles adaptés à la mémoire disponible. Aucun service ni téléchargement automatique.
+Utiliser uniquement des moteurs et fichiers locaux de confiance. Le prompt est visible dans les arguments du processus. Hors optimisation, generate et benchmark demandent jusqu’à 99 couches sur GPU. Pour les gros modèles, préférer optimize. Se limiter aux petits modèles adaptés à la mémoire disponible. Aucun service ni téléchargement automatique : le réseau sert uniquement à `models download`, à la demande.
+
+Actualiser le catalogue : `./catalogue/generer.py`, relire la différence, puis essayer au moins un nouveau modèle.
 
 Voir ARCHITECTURE.md, OPTIMIZER.md, ROADMAP.md, PACKAGING.md, TESTING.md et CHANGELOG.md.
 

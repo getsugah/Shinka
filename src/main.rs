@@ -1,4 +1,5 @@
 mod benchmark;
+mod catalog;
 mod engine;
 mod hardware;
 mod memory;
@@ -82,7 +83,21 @@ enum Action {
 #[derive(Subcommand)]
 enum Models {
     List,
-    Import { model: PathBuf },
+    Import {
+        model: PathBuf,
+    },
+    /// Modèles proposés, avec une estimation pour cette machine
+    Catalog,
+    Download {
+        id: String,
+        /// Émettre l’avancement en JSON sur stderr
+        #[arg(long)]
+        progress: bool,
+    },
+    /// Retirer de la liste, avec les fichiers si Shinka les a téléchargés
+    Remove {
+        id: i64,
+    },
 }
 #[derive(Subcommand)]
 enum Profile {
@@ -106,7 +121,10 @@ fn run(cli: Cli) -> Result<Value> {
             json!({"active":storage::Store::open()?.active()?,"version":env!("CARGO_PKG_VERSION")}),
         ),
         Action::Models { action } => match action {
-            Models::List => storage::Store::open()?.models(),
+            Models::List => catalog::registered(&llama),
+            Models::Catalog => catalog::list(&llama),
+            Models::Download { id, progress } => catalog::download(&llama, &id, progress),
+            Models::Remove { id } => catalog::remove(id),
             Models::Import { model } => {
                 storage::Store::open()?.register(&model::inspect(&model, true)?)
             }

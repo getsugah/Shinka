@@ -44,3 +44,9 @@ Les intervalles entre offsets donnent des tailles incluant le remplissage. layer
 ## Observabilité
 
 Les deltas pswpin, pswpout et pgmajfault de /proc/vmstat concernent toute la machine. Les deux premiers comptent des pages. La PSI mémoire mesure les temps cumulés de blocage en microsecondes. Le champ 12 de /proc/PID/stat donne les défauts majeurs du processus observés avant sa récupération. Une page de fichier mappé peut causer un défaut majeur sans swap. Des valeurs absentes restent nulles. Les comparaisons entre répétitions avec et sans activité de swap exigent la même configuration et le même remplissage. Ce sont des associations, sensibles aux autres activités système.
+
+## Catalogue et interface (0.7.0)
+
+catalogue/catalogue.json est inclus dans le binaire : dépôt, révision figée, tailles et SHA-256. src/catalog.rs choisit la plus grande version qui tient dans la carte, à défaut la plus petite, et télécharge avec curl en HTTPS. La mémoire vidéo est celle annoncée par le moteur : une carte sans pilote utilisable ne compte pas. L’estimation ignore le contexte et les autres applications ; le réglage, lui, mesure la mémoire réellement libre.
+
+ui/Main.qml garde l’état commun, une page par fichier. La discussion est conservée en mémoire par la fenêtre, envoyée entière à chaque message et raccourcie par le début quand elle dépasse la moitié du contexte. Les réponses sont affichées en Markdown ; le moteur QML n’a aucun accès réseau, pour qu’une réponse ne puisse pas charger d’image distante.

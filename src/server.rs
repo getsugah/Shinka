@@ -42,6 +42,9 @@ pub struct Options {
     port: u16,
     #[arg(long)]
     profile: Option<i64>,
+    /// Retenir ce profil pour les prochains démarrages
+    #[arg(long)]
+    activate: bool,
     #[arg(long)]
     token_file: Option<PathBuf>,
     #[arg(long, requires = "tls_key")]
@@ -241,6 +244,9 @@ pub fn serve(engine: Llama, o: Options) -> Result<Value> {
     let (tls, key) = security(&o)?;
     let guard = Store::open()?.lock_benchmark()?;
     let loaded = Loaded::load(&engine, o.profile)?;
+    if o.activate {
+        loaded.activate()?;
+    }
     let dir = tempfile::Builder::new()
         .prefix("shinka-")
         .tempdir_in("/tmp")?;
@@ -260,7 +266,8 @@ pub fn serve(engine: Llama, o: Options) -> Result<Value> {
             cmd.env_remove(name);
         }
     }
-    cmd.kill_on_drop(true)
+    cmd.env("LC_ALL", "C.UTF-8")
+        .kill_on_drop(true)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .arg("-m")
@@ -296,6 +303,9 @@ pub fn serve(engine: Llama, o: Options) -> Result<Value> {
         .arg(loaded.context.to_string());
     if c.cpu_experts > 0 {
         cmd.arg("--n-cpu-moe").arg(c.cpu_experts.to_string());
+    }
+    if !c.flash {
+        cmd.args(["--flash-attn", "off"]);
     }
     if c.cache == Cache::Host {
         cmd.arg("--no-kv-offload");

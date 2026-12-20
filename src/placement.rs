@@ -13,10 +13,18 @@ pub struct Candidate {
     pub layers: u32,
     pub cpu_experts: u32,
     pub cache: Cache,
+    /// Faster, but some GPU drivers crash while compiling its shaders.
+    pub flash: bool,
 }
 impl Candidate {
+    pub fn without_flash(&self) -> Option<Self> {
+        (self.layers > 0 && self.flash).then(|| Self {
+            flash: false,
+            ..self.clone()
+        })
+    }
     pub fn json(&self) -> Value {
-        json!({"device":self.device,"threads":self.threads,"gpu_layers":self.layers,"cpu_expert_prefix":self.cpu_experts,
+        json!({"device":self.device,"threads":self.threads,"gpu_layers":self.layers,"cpu_expert_prefix":self.cpu_experts,"flash_attention":self.flash,
 "kv":match self.cache{Cache::Auto=>"f16",Cache::Host=>"f16_cpu",Cache::Q8Key=>"q8_0_k_f16_v"}})
     }
 }
@@ -101,6 +109,7 @@ impl Layout {
             layers: n + 1,
             cpu_experts: 0,
             cache: Cache::Auto,
+            flash: true,
         };
         while c.layers > 0 && !self.fits(&c, free) {
             c.layers -= 1

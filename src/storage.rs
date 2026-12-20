@@ -5,13 +5,16 @@ use std::{env, fs::DirBuilder, os::unix::fs::DirBuilderExt, path::PathBuf};
 
 pub struct Store(Connection);
 impl Store {
-    pub fn open() -> Result<Self> {
+    pub fn dir() -> Result<PathBuf> {
         let base = env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .or_else(|| env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share")))
             .ok_or("HOME absent")?;
-        let dir = base.join("shinka");
+        Ok(base.join("shinka"))
+    }
+    pub fn open() -> Result<Self> {
+        let dir = Self::dir()?;
         DirBuilder::new().recursive(true).mode(0o700).create(&dir)?;
         let db = Connection::open(dir.join("benchmarks.sqlite3"))?;
         db.execute_batch("PRAGMA foreign_keys=ON;
@@ -123,9 +126,19 @@ CREATE TABLE IF NOT EXISTS trials(run INTEGER REFERENCES runs(id), ordinal INTEG
         Ok(json!({"id":id,"path":path,"sha256":info["sha256"]}))
     }
     pub fn models(&self) -> Result<Value> {
-        let mut stmt=self.0.prepare("SELECT id,path,json_extract(info,'$.metadata.\"general.name\"'),json_extract(info,'$.sha256') FROM models ORDER BY id DESC")?;
-        let rows=stmt.query_map([],|r| Ok(json!({"id":r.get::<_,i64>(0)?,"path":r.get::<_,String>(1)?,"name":r.get::<_,Option<String>>(2)?,"sha256":r.get::<_,String>(3)?})))?;
+        let mut stmt=self.0.prepare("SELECT id,path,json_extract(info,'$.metadata.\"general.name\"'),json_extract(info,'$.sha256'),json_extract(info,'$.bytes'),(SELECT max(value) FROM json_each(info,'$.metadata') WHERE key LIKE '%.context_length') FROM models ORDER BY id DESC")?;
+        let rows=stmt.query_map([],|r| Ok(json!({"id":r.get::<_,i64>(0)?,"path":r.get::<_,String>(1)?,"name":r.get::<_,Option<String>>(2)?,"sha256":r.get::<_,String>(3)?,"bytes":r.get::<_,Option<i64>>(4)?,"context_length":r.get::<_,Option<i64>>(5)?})))?;
         Ok(Value::Array(rows.collect::<rusqlite::Result<_>>()?))
+    }
+    pub fn model_path(&self, id: i64) -> Result<String> {
+        self.0
+            .query_row("SELECT path FROM models WHERE id=?", [id], |r| r.get(0))
+            .optional()?
+            .ok_or_else(|| "modèle introuvable".into())
+    }
+    pub fn unregister(&self, id: i64) -> Result<()> {
+        self.0.execute("DELETE FROM models WHERE id=?", [id])?;
+        Ok(())
     }
     pub fn profiles(&self, id: Option<i64>) -> Result<Value> {
         let mut q=self.0.prepare("SELECT id,created,config,result FROM runs WHERE state='completed' AND json_extract(config,'$.kind')='optimization' AND (?1 IS NULL OR id=?1) ORDER BY id DESC")?;

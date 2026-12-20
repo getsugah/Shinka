@@ -36,6 +36,26 @@ fn timeout() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("délai"));
 }
 #[test]
+fn engine_ignores_the_user_locale() {
+    let dir = tempfile::tempdir().unwrap();
+    let script = dir.path().join("engine");
+    std::fs::write(
+        &script,
+        "#!/bin/sh\necho \"$LC_ALL\" --device --gpu-layers --no-display-prompt --no-conversation --simple-io --verbose --list-devices\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let out = cli()
+        .env("LC_ALL", "fr_FR.UTF-8")
+        .arg("--engine")
+        .arg(script)
+        .arg("engine")
+        .output()
+        .unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(v["version"].as_str().unwrap().starts_with("C.UTF-8 "));
+}
+#[test]
 #[ignore = "requires llama-completion and SHINKA_TEST_MODEL"]
 fn real_inference() {
     let path = std::env::var("SHINKA_TEST_MODEL").unwrap();

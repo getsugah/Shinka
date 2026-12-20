@@ -66,6 +66,7 @@ impl Loaded {
                 Some("f16") | None => Cache::Auto,
                 _ => return Err("cache non validé".into()),
             },
+            flash: params["flash_attention"].as_bool().unwrap_or(true),
         };
         Ok(Self {
             id,

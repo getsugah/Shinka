@@ -1,5 +1,9 @@
 # Optimiseur expérimental
 
+## Version 0.7.0
+
+Les candidats GPU passent en premier. Après sa chauffe, un candidat est abandonné si un autre le dépasse partout et si son score ne peut plus atteindre 0,6 fois celui-ci (la génération n’accélère pas quand le contexte se remplit). Un candidat GPU en échec est repris avec --flash-attn off ; le champ flash_attention du profil est appliqué par run et serve. Le moteur est lancé avec LC_ALL=C.UTF-8, ses mesures étant lues dans son journal.
+
 ## Version 0.5.0
 
 Pour un MoE, placement.rs estime les poids des derniers blocs à transférer et de la sortie. Avant les essais GPU, Shinka interroge --list-devices. Si une carte DRM est fournie, elle doit correspondre au périphérique choisi. La plus faible disponibilité entre les deux sources est retenue. La réserve par défaut est de 1024 Mio, puis 10 % du reste sont laissés aux allocations supplémentaires. Le montant reste une estimation. Un périphérique sans information de mémoire libre est écarté de la recherche.

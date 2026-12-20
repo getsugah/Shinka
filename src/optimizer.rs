@@ -133,6 +133,7 @@ fn candidates(opts: &Options, probe: &Value, hw: &Value, layout: &Layout) -> Vec
             layers,
             cpu_experts: 0,
             cache: Cache::Auto,
+            flash: true,
         };
         if !list.contains(&c) {
             list.push(c)
@@ -170,6 +171,8 @@ fn candidates(opts: &Options, probe: &Value, hw: &Value, layout: &Layout) -> Vec
         };
         list.extend(layout.plan(device, cores, free, probe["expert_prefix"] == true, deep));
     }
+    // GPU first: a much slower candidate is then dropped before the long context.
+    list.sort_by_key(|c| c.layers == 0);
     list
 }
 struct Session<'a> {
@@ -177,6 +180,8 @@ struct Session<'a> {
     id: i64,
     ordinal: u32,
     activity: Vec<Value>,
+    /// The last candidate failed, rather than being dropped for its speed.
+    failed: bool,
     search: Search<'a>,
     prompts: Vec<(String, u32)>,
 }
@@ -284,13 +289,19 @@ impl Session<'_> {
         let mut last = false;
         loop {
             for c in queue.drain(..) {
-                if self.fits_now(&c)? {
+                let mut next = self.fits_now(&c)?.then(|| c.clone());
+                let mut found = false;
+                while let Some(c) = next {
                     if let Some([_, speed]) = self.test(&c, 0, "screen")? {
                         valid.push((c, speed));
-                        continue;
+                        found = true;
+                        break;
                     }
+                    next = c.without_flash();
                 }
-                rejected.push(c.json());
+                if !found {
+                    rejected.push(c.json());
+                }
             }
             if last {
                 break;
@@ -422,8 +433,17 @@ impl Session<'_> {
         s.remaining()?;
         Ok(result)
     }
-    fn evaluate(&mut self, c: &Candidate) -> Result<Option<[f64; 3]>> {
-        if self.test(c, 0, "warmup")?.is_none() {
+    fn evaluate(
+        &mut self,
+        c: &Candidate,
+        passed: &[(Candidate, [f64; 3])],
+    ) -> Result<Option<[f64; 3]>> {
+        self.failed = true;
+        let Some(warmup) = self.test(c, 0, "warmup")? else {
+            return Ok(None);
+        };
+        self.failed = false;
+        if hopeless(warmup, passed) {
             return Ok(None);
         }
         let mut pp = vec![];
@@ -436,6 +456,7 @@ impl Session<'_> {
                 1
             } {
                 let Some([p, g]) = self.test(c, i, "measurement")? else {
+                    self.failed = true;
                     return Ok(None);
                 };
                 pp.push(p);
@@ -457,14 +478,23 @@ impl Session<'_> {
         } else {
             candidates
         };
-        for c in candidates {
+        let mut queue = std::collections::VecDeque::from(candidates);
+        while let Some(c) = queue.pop_front() {
             if !self.fits_now(&c)? {
                 rejected.push(c.json());
                 continue;
             }
-            match self.evaluate(&c)? {
+            match self.evaluate(&c, &passed)? {
                 Some(metrics) => passed.push((c, metrics)),
-                None => rejected.push(c.json()),
+                None => {
+                    rejected.push(c.json());
+                    // A driver crash with flash attention should not send the model to the CPU.
+                    if let Some(c) = c.without_flash().filter(|_| self.failed) {
+                        if !queue.contains(&c) {
+                            queue.push_front(c)
+                        }
+                    }
+                }
             }
         }
         let mut refine = self.search.opts.depth == Depth::Deep && !self.search.layout.moe;
@@ -495,7 +525,7 @@ impl Session<'_> {
                     {
                         continue;
                     }
-                    match self.evaluate(&next)? {
+                    match self.evaluate(&next, &passed)? {
                         Some(v) => passed.push((next.clone(), v)),
                         None => rejected.push(next.json()),
                     }
@@ -530,6 +560,14 @@ impl Session<'_> {
             "winner":rows[0],"ranking":rows,"rejected":rejected
         }))
     }
+}
+// Filling the context of a large model on CPU alone takes many minutes for a foregone result.
+// Generation does not speed up as the context fills: the warmup bounds the score it could reach.
+fn hopeless([prompt, decode]: [f64; 2], passed: &[(Candidate, [f64; 3])]) -> bool {
+    let bound = [decode, decode, prompt];
+    passed
+        .iter()
+        .any(|(_, v)| bound.iter().zip(v).all(|(a, b)| a <= b) && balanced(bound, *v) < 0.6)
 }
 fn balanced(v: [f64; 3], max: [f64; 3]) -> f64 {
     (30. * (v[0] / max[0]) + 25. * (v[1] / max[1]) + 10. * (v[2] / max[2])) / 65.
@@ -602,6 +640,7 @@ pub fn run(engine: &Llama, mut opts: Options) -> Result<Value> {
             id,
             ordinal: 0,
             activity: vec![],
+            failed: false,
             search,
             prompts,
         }
@@ -662,6 +701,22 @@ mod tests {
                 assert!(sizes.last().unwrap() + 3 + TOKENS < ctx);
             }
         }
+    }
+    #[test]
+    fn drops_only_clearly_slower_candidates() {
+        let c = Candidate {
+            device: "Vulkan0".into(),
+            threads: 8,
+            layers: 33,
+            cpu_experts: 0,
+            cache: Cache::Auto,
+            flash: true,
+        };
+        let passed = [(c, [60., 40., 900.])];
+        assert!(hopeless([50., 6.], &passed));
+        assert!(!hopeless([900., 30.], &passed));
+        assert!(!hopeless([50., 45.], &passed));
+        assert!(!hopeless([50., 6.], &[]));
     }
     #[test]
     fn balanced_rewards_long_context() {

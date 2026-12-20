@@ -76,3 +76,19 @@ Sous Debian 13, le test sur trois fragments en CPU et Vulkan a traité 515 et 15
 Débits en tokens/s. Le contrôle utilise une fenêtre de 1 024 tokens et le prompt historique de 55 tokens. Une exécution intégrée à Shinka puis deux répétitions directes avec llama-completion par profil. Les six réponses se terminent par les trois valeurs attendues. La longueur de décodage a changé (545 à 366 opérations en IQ3, 84 à 134 en Q4). Le gain mesure le débit, sans démontrer une réduction proportionnelle du délai de réponse. Les anciennes mesures sont uniques. Les essais longs mesurent 15 étapes de décodage chacun et ne vérifient pas le rappel à longue distance.
 
 Aucune écriture swap système durant les contrôles gagnants. Le premier essai CPU Q4 a coïncidé avec 941 145 pages écrites sur le système. Les lectures observées ensuite ne permettent pas d’isoler un coût causal. Les GGUF téléchargés ont été supprimés après les essais.
+
+## Version 0.7.0, 20 décembre 2026
+
+Kaji, RX 6700 XT, Mesa 25.0.7, gemma-4-12b-it-Q5_K_M téléchargé par `models download` (interrompu à 1,3 Go puis repris, SHA-256 vérifié), contexte 8192, Quick :
+
+| Essai | Court (513 tokens) | Long (7509 tokens) |
+|---|---|---|
+| GPU, Flash Attention | 35,6 tokens/s | plantage dans libvulkan_radeon.so |
+| GPU, sans Flash Attention (retenu) | 34,1 tokens/s | 17,9 tokens/s |
+| CPU, 12 threads | 4,8 tokens/s | 4,4 tokens/s |
+
+Durée du réglage : 2 min 18, contre 5 min 45 avant l’abandon anticipé. Le plantage se reproduit avec llama-completion seul dès 6000 caractères environ ; la pile passe par ggml_vk_flash_attn puis la compilation du shader dans le pilote.
+
+Machine virtuelle Sora à un écran, sans GPU : ajout d’un fichier, réglage, discussion, page Avancé, thème clair, avancement et annulation d’un téléchargement rejoué. Discussion suivie et interruption avec Gemma 4 12B servi par Kaji. Tests cargo et tests/api.sh réussis en fr_FR.UTF-8.
+
+Non vérifié : RX 7800 XT, les sept autres modèles du catalogue, téléchargement réel depuis la fenêtre, Deep et MoE avec la version 0.7.0, RPM.
