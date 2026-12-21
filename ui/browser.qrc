@@ -1,0 +1,9 @@
+<RCC>
+  <qresource prefix="/shinka-web">
+    <file alias="index.html">browser/index.html</file>
+    <file alias="app.css">browser/app.css</file>
+    <file alias="app.js">browser/app.js</file>
+    <file alias="manifest.json">browser/manifest.json</file>
+    <file alias="icon.svg">org.sora.Shinka.svg</file>
+  </qresource>
+</RCC>

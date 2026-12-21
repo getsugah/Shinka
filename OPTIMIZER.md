@@ -1,5 +1,15 @@
 # Optimiseur expérimental
 
+## Extension llama.cpp 13530
+
+Le moteur embarqué expose MTP et les stratégies n-gram dans `llama-server`. L’aide de `llama-completion` expose le placement, le cache d’experts et les options de calcul communes. Shinka sonde le binaire serveur associé et vérifie sa version. La présence d’un argument autorise un essai, puis les compteurs, le placement, le chargement et la génération servent à vérifier le fonctionnement réel. Le parcours historique par `llama-completion` reste disponible si le serveur compatible est absent.
+
+Quick conserve le criblage des placements, puis compare le meilleur placement validé aux variantes MTP à deux propositions, cache d’experts et combinaison des deux quand le modèle et la carte s’y prêtent. Deep ajoute des interactions avec le préfixe d’experts, ainsi que KV Q8, batch/UBatch, threads batch, affinité physique sur le cpuset autorisé, déport des opérations et mode de chargement sur les placements hybrides. Le n-gram peut être essayé en Deep quand le modèle ne dispose pas d’une tête MTP. Le budget, les réserves et les réponses anormales écartent des essais avant le classement final. Le cache d’experts requiert des experts CPU touchés par les couches GPU et sa réservation est ajoutée à la prévision VRAM.
+
+Le serveur de test écoute sur un socket Unix privé. Un même placement reste chargé entre les mesures consécutives, et le cache de prompt est désactivé pour relire le même texte. Le contexte est fixé et le redimensionnement `--fit` est désactivé. Les profils sauvegardent l’ensemble des options ; les anciens profils héritent de leurs valeurs habituelles. Placement, cache KV, affinité, batch, spéculation et mode de chargement sont des paramètres du moteur chargé. Graine, température, limites de génération et prompt sont des paramètres de requête. Le raisonnement reste activé pendant les tests.
+
+Le rapport contient une référence interne comparable, les débits, le délai de première sortie mesuré dès l’envoi de la requête, le chargement à froid, le pic RSS cumulé du processus, la VRAM libre système estimée et l’acceptation spéculative lorsqu’elle est fournie. Les premiers fragments sont sondés toutes les 15 ms. Pour les placements Vulkan, la disponibilité VRAM repose sur le pilote et les compteurs Linux accessibles. Les options non exercées comprennent le verrouillage RAM, les politiques NUMA, un modèle spéculatif externe, le KV Q4, et l’ajustement automatique `--moe-cache-fit`, qui modifierait plusieurs variables à la fois. Les essais fixes contrôlent la stabilité et la longueur, et le replay d’une réponse connue est conservé quand une référence existe. Le KV Q8 peut modifier les résultats : son choix est visible dans le profil.
+
 ## Version 0.11.0
 
 Les premiers tokens d’une réponse sont plus lents : 16 tokens donnaient 25 tokens/s là où 256 en donnent 41 (Qwen4 35B, RX 7800 XT). Criblage : 128 tokens. Préparation et vérification : 64. Mesures : environ six secondes, entre 32 et 256 tokens, dans la limite du contexte. Les débits des versions précédentes ne sont pas comparables ; `sustained` marque les nouveaux.

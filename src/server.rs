@@ -323,6 +323,30 @@ pub fn serve(engine: Llama, o: Options) -> Result<Value> {
         loaded.context = n;
     }
     o.tuning.apply(&mut loaded.candidate, &loaded.model)?;
+    let c = &loaded.candidate;
+    let split = crate::placement::split(&loaded.model, &c.json());
+    let bytes = loaded.model["bytes"].as_u64().unwrap_or(0);
+    let ram_estimate = if c.layers == 0 {
+        bytes
+    } else {
+        let weight_on_gpu = split
+            .as_ref()
+            .and_then(|v| v["card_share"].as_f64())
+            .unwrap_or(0.);
+        (bytes as f64 * (1. - weight_on_gpu.clamp(0., 1.))) as u64
+    };
+    crate::memory::require_ram(crate::memory::SYSTEM_RESERVE, ram_estimate)?;
+    if c.layers > 0
+        && loaded.probe["detected_devices"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|d| d["id"] == c.device)
+            .and_then(|d| crate::placement::available_bytes(d, None))
+            .is_some_and(|free| free < 64 << 20)
+    {
+        return Err("VRAM insuffisante avant le chargement du modèle principal".into());
+    }
     if o.activate {
         loaded.activate()?;
     }
@@ -331,15 +355,14 @@ pub fn serve(engine: Llama, o: Options) -> Result<Value> {
         .tempdir_in("/tmp")?;
     fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o700))?;
     let socket = dir.path().join("model.sock");
-    let c = &loaded.candidate;
     let api = Api {
         socket: socket.clone(),
         key,
         profile: loaded.id,
         context: loaded.context,
-        split: crate::placement::split(&loaded.model, &c.json()),
+        split,
         params: c.json(),
-        tuning: o.tuning.json(),
+        tuning: o.tuning.json(c),
         effort_only: loaded.model["metadata"]["general.architecture"] == "gpt-oss",
     };
     let mut cmd = Command::new(engine.0.with_file_name("llama-server"));
@@ -371,7 +394,7 @@ pub fn serve(engine: Llama, o: Options) -> Result<Value> {
             "--lazy-mode",
             "on",
         ])
-        .args(o.tuning.args())
+        .args(o.tuning.active_args(c))
         .arg("--device")
         .arg(if c.device == "cpu" { "none" } else { &c.device })
         .arg("--threads")

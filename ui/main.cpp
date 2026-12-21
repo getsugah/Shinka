@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QNetworkProxy>
 #include <QPalette>
 #include <QPointer>
 #include <QHash>
@@ -25,10 +26,13 @@
 #include <QTextDocument>
 #include <QTextList>
 #include <QTimer>
+#include <QUrlQuery>
 #include <unistd.h>
 
 #include "discussions.h"
 #include "files.h"
+#include "localweb.h"
+#include "resident_ui.h"
 #include "web.h"
 
 // Les réponses d'un modèle sont affichées en Markdown : aucune image ne doit être chargée.
@@ -53,7 +57,23 @@ class Bridge : public QObject {
   Q_OBJECT
   Q_PROPERTY(bool dark READ dark NOTIFY darkChanged)
   Q_PROPERTY(bool internet READ internet WRITE setInternet NOTIFY internetChanged)
+  Q_PROPERTY(QVariantMap browserState MEMBER browserState)
+  Q_PROPERTY(bool browserBusy READ browserBusy NOTIFY browserBusyChanged)
+  Q_PROPERTY(QVariantMap shiko READ shiko NOTIFY shikoChanged)
+  QVariantMap browserState;
+  LocalWeb localWeb;
+  struct BrowserChat {
+    QHttpServerResponder reply;
+    QString id, title, model, folder, text, thought;
+    int access=0;
+    QJsonArray history;
+    QJsonObject stats;
+  };
+  std::unique_ptr<BrowserChat> browser;
+  bool browserBusy() const { return bool(browser); }
   QProcess task, server;
+  ResidentUi resident{[this]{emit shikoChanged();}};
+  QVariant principalSpeed;
   Discussions saved;
   Files files;
   Web web;
@@ -61,11 +81,14 @@ class Bridge : public QObject {
   QJsonObject waiting;   // recherche en attente d'accord
   bool filesRead = false; // un fichier a été lu dans cette discussion
   QNetworkAccessManager http;
+  QNetworkAccessManager yumeHttp;
+  QNetworkAccessManager browserHttp;
   QString action;
   bool ownsServer = false;
   QString serverError;
   QByteArray errors;
   QPointer<QNetworkReply> stream;
+  QPointer<QNetworkReply> yumeReply;
   QByteArray pending;
   QString finish;
   bool stopped = false;
@@ -115,9 +138,16 @@ class Bridge : public QObject {
       if (!line.startsWith("data:"))
         continue;
       const auto event = QJsonDocument::fromJson(line.mid(5).trimmed()).object();
-      if (const auto t = event["timings"].toObject(); !t.isEmpty())
+      if (const auto t = event["timings"].toObject(); !t.isEmpty()) {
+        principalSpeed=t["predicted_per_second"].toVariant();
+        if (browser) {
+          browser->stats={{"tps",t["predicted_per_second"]},{"tokens",t["predicted_n"]},
+                          {"used",t["prompt_n"].toInt()+t["predicted_n"].toInt()+t["cache_n"].toInt()}};
+          browser->reply.writeChunk(lineJson({{"stats",browser->stats}}));
+        } else
         emit chatStats(t["predicted_per_second"].toDouble(), t["predicted_n"].toInt(), t["prompt_per_second"].toDouble(),
                        t["cache_n"].toInt() + t["prompt_n"].toInt() + t["predicted_n"].toInt());
+      }
       const auto choice = event["choices"].toArray().at(0).toObject();
       const auto delta = choice["delta"].toObject();
       text += delta["content"].toString();
@@ -141,8 +171,152 @@ class Bridge : public QObject {
       if (choice["finish_reason"].isString())
         finish = choice["finish_reason"].toString();
     }
-    if (!text.isEmpty() || !thought.isEmpty())
+    if (browser && (!text.isEmpty() || !thought.isEmpty())) {
+      browser->text+=text;
+      browser->thought+=thought;
+      browser->reply.writeChunk(lineJson({{"text",text},{"thought",thought}}));
+      if (browser->text.size()+browser->thought.size()>1024*1024)
+        QTimer::singleShot(0,this,[this]{if (browser) stopChat();});
+    } else if (!text.isEmpty() || !thought.isEmpty())
       emit chatText(text, thought);
+  }
+  static QByteArray lineJson(const QJsonObject &o) {
+    return QJsonDocument(o).toJson(QJsonDocument::Compact)+'\n';
+  }
+  static QString jsonText(const QJsonArray &a) {
+    return QString::fromUtf8(QJsonDocument(a).toJson(QJsonDocument::Compact));
+  }
+  void browserDone(bool ok,const QString &why) {
+    auto done=std::move(browser);
+    if (!done) return;
+    QString failure;
+    if (!done->text.isEmpty() || !done->thought.isEmpty()) {
+      done->history.append(QJsonObject{{"role","assistant"},{"text",done->text},{"thought",done->thought},
+        {"extra",QString::fromUtf8(QJsonDocument(done->stats).toJson(QJsonDocument::Compact))}});
+      if (saved.save(done->id,done->title,done->model,jsonText(done->history),done->folder,done->access).isEmpty())
+        failure="Écriture de la réponse impossible.";
+    }
+    if (failure.isEmpty() && !ok) failure=why;
+    done->reply.writeEndChunked(lineJson({{"done",true},{"error",failure},{"reason",why}}));
+    emit browserBusyChanged();
+    emit browserHistoryChanged(done->id,false);
+  }
+  bool browserBlocked() const {
+    return stream || yumeReply || browser || browserState.value("busy").toBool() ||
+      (!ownsServer && server.state()!=QProcess::NotRunning);
+  }
+  void browserGenerate(const QJsonObject &v,QHttpServerResponder &&r) {
+    using Status=QHttpServerResponder::StatusCode;
+    if (browserBlocked()) {LocalWeb::error(r,"Une opération utilise déjà le moteur.",Status::Conflict);return;}
+    if (!ownsServer || !browserState.value("ready").toBool()) {
+      LocalWeb::error(r,"Chargez un modèle local.",Status::ServiceUnavailable);return;
+    }
+    const auto text=v["text"].toString().trimmed(), id=v["id"].toString();
+    const auto context=browserState.value("context").toInt();
+    const int limit=std::clamp(v["tokens"].toInt(512),1,std::max(1,context/2));
+    if (text.isEmpty() || text.toUtf8().size()+128>context-limit || id.isEmpty()) {
+      LocalWeb::error(r,"Message vide ou trop long pour le contexte.");return;
+    }
+    const auto disk=QJsonObject::fromVariantMap(saved.load(id));
+    if (disk.isEmpty()) {LocalWeb::error(r,"Discussion introuvable.",Status::NotFound);return;}
+    auto history=disk["messages"].toArray();
+    const auto model=browserState.value("model").toString();
+    const auto title=history.isEmpty() ? text.simplified().left(80) : disk["title"].toString();
+    const auto folder=disk["folder"].toString();
+    const int access=disk["access"].toInt();
+    history.append(QJsonObject{{"role","user"},{"text",text},{"thought",""},{"extra",""}});
+    if (saved.save(id,title,model,jsonText(history),folder,access).isEmpty()) {
+      LocalWeb::error(r,"Écriture impossible.",Status::InternalServerError);return;
+    }
+    memory({{"op","episode"},{"id",id}});
+    QJsonArray messages;
+    int room=context-limit-64;
+    for (qsizetype i=history.size();i>0;--i) {
+      const auto m=history[i-1].toObject();
+      const auto role=m["role"].toString(), content=m["text"].toString();
+      if (content.isEmpty() || (role!="user" && role!="assistant")) continue;
+      room-=content.toUtf8().size()+16;
+      if (room<0) break;
+      messages.prepend(QJsonObject{{"role",role},{"content",content}});
+    }
+    while (messages.size()>1 && messages.first().toObject()["role"]!="user") messages.removeFirst();
+    QVariantMap options{{"temperature",std::clamp(v["temperature"].toDouble(0.7),0.0,2.0)}};
+    const auto reasoning=v["reasoning"].toString();
+    if (reasoning=="none" || reasoning=="low") options.insert("reasoning_effort",reasoning);
+    if (reasoning=="low") options.insert("thinking_budget_tokens",400);
+    browser=std::unique_ptr<BrowserChat>(new BrowserChat{std::move(r),id,title,model,folder,{},{},access,history,{}});
+    emit browserBusyChanged();
+    LocalWeb::begin(browser->reply);
+    browser->reply.writeChunk(lineJson({{"id",id},{"title",title}}));
+    chat("http://127.0.0.1:8787",{},jsonText(messages),limit,false,options);
+  }
+  void browserApi(const QHttpServerRequest &req,QHttpServerResponder &&r) {
+    using Status=QHttpServerResponder::StatusCode;
+    QUrlQuery query(req.url());
+    const auto op=query.queryItemValue("op"),id=query.queryItemValue("id");
+    if (req.method()==QHttpServerRequest::Method::Get) {
+      if (op=="status") {
+        auto state=QJsonObject::fromVariantMap(browserState);
+        state["busy"]=browserBlocked();
+        state["running"]=bool(browser);
+        state["conversation"]=browser ? browser->id : QString();
+        state["resources"]=QJsonObject::fromVariantMap(resources());
+        LocalWeb::json(r,state);
+      } else if (op=="history") {
+        LocalWeb::json(r,{{"rows",QJsonArray::fromVariantList(saved.list(query.queryItemValue("query")).mid(0,200))}});
+      } else if (op=="discussion") {
+        auto obj=QJsonObject::fromVariantMap(saved.load(id));
+        if (obj.isEmpty()) {LocalWeb::error(r,"Discussion introuvable.",Status::NotFound);return;}
+        obj.remove("folder");obj.remove("access");
+        QJsonArray safe;
+        for (const auto &m:obj["messages"].toArray()) {
+          auto msg=m.toObject();
+          auto extra=QJsonDocument::fromJson(msg.take("extra").toString().toUtf8()).object();
+          if (msg["role"]=="assistant") msg["tps"]=extra["tps"];
+          safe.append(msg);
+        }
+        obj["messages"]=safe;
+        LocalWeb::json(r,obj);
+      } else if (op=="memory") {
+        const auto result=memory({{"op","list"},{"query",query.queryItemValue("query").left(256)},
+          {"offset",std::max(0,query.queryItemValue("offset").toInt())}});
+        LocalWeb::json(r,QJsonObject::fromVariantMap(result));
+      } else LocalWeb::error(r,"Route inconnue.",Status::NotFound);
+      return;
+    }
+    if (req.value("content-type").split(';').value(0).trimmed()!="application/json") {
+      LocalWeb::error(r,"JSON requis.");return;
+    }
+    const auto doc=QJsonDocument::fromJson(req.body());
+    if (!doc.isObject()) {LocalWeb::error(r,"Objet JSON requis.");return;}
+    const auto value=doc.object();
+    if (op=="stop") {
+      if (browser && browser->id==value["id"].toString()) stopChat();
+      LocalWeb::json(r,{});return;
+    }
+    if (op=="generate") {browserGenerate(value,std::move(r));return;}
+    if (browserBlocked()) {LocalWeb::error(r,"Requête en cours. Réessayez après sa fin.",Status::Conflict);return;}
+    if (op=="new") {
+      const auto created=saved.save({},"Nouvelle discussion",{},"[]");
+      if (created.isEmpty()) { LocalWeb::error(r,"Écriture impossible.",Status::InternalServerError);return;}
+      emit browserHistoryChanged(created,false);
+      LocalWeb::json(r,{{"id",created}});
+    } else if (op=="delete") {
+      const auto current=value["id"].toString();
+      if (saved.load(current).isEmpty() || !saved.remove(current)) {
+        LocalWeb::error(r,"Suppression impossible.",Status::NotFound);return;
+      }
+      emit browserHistoryChanged(current,true);
+      LocalWeb::json(r,{});
+    } else if (op=="model") {
+      const auto profile=value["profile"].toInt(-1);
+      bool valid=profile==0;
+      for (const auto &m:browserState.value("models").toList())
+        if (m.toMap().value("id").toInt()==profile) valid=true;
+      if (!valid) {LocalWeb::error(r,"Profil indisponible.",Status::NotFound);return;}
+      emit browserModelRequested(profile);
+      LocalWeb::json(r,{});
+    } else LocalWeb::error(r,"Route inconnue.",Status::NotFound);
   }
   static QVariantMap failure(const QString &why) {
     return {{"result", "Erreur : " + why}, {"label", "Action refusée : " + why}, {"data", QVariantMap()}};
@@ -153,6 +327,8 @@ class Bridge : public QObject {
 
 public:
   Bridge() {
+    yumeHttp.setProxy(QNetworkProxy::NoProxy);
+    browserHttp.setProxy(QNetworkProxy::NoProxy);
     connect(&web, &Web::done, this, &Bridge::toolDone);
     connect(&task, &QProcess::readyReadStandardError, this, [this] {
       while (task.canReadLine()) {
@@ -186,12 +362,14 @@ public:
     });
     connect(&server, &QProcess::started, this, [this] {
       ownsServer = true;
+      principalSpeed.clear();
       serverError.clear();
       emit hosting(true, {});
     });
     connect(&server, &QProcess::finished, this,
             [this](int, QProcess::ExitStatus) {
               ownsServer = false;
+              stopYume();
               emit hosting(false, serverError);
             });
     connect(&server, &QProcess::errorOccurred, this,
@@ -220,6 +398,7 @@ public:
         .toBool();
   }
   ~Bridge() override {
+    resident.shutdown();
     for (auto p : {&task, &server})
       if (p->state() != QProcess::NotRunning) {
         p->terminate();
@@ -230,6 +409,47 @@ public:
       }
   }
   Q_INVOKABLE int threads() { return QThread::idealThreadCount(); }
+  QVariantMap shiko() const { return resident.info(); }
+  Q_INVOKABLE bool startShiko(QString path,int threads,int context,int batch,QString cache) {
+    if (task.state()!=QProcess::NotRunning || server.state()==QProcess::Starting) return false;
+    resident.start(cli(),path,threads,context,batch,cache);
+    return true;
+  }
+  Q_INVOKABLE void stopShiko() { resident.stop(); }
+  Q_INVOKABLE void cancelShikoTest() { resident.cancel(); }
+  Q_INVOKABLE bool testShiko(QString prompt) {
+    if (action=="optimize" && task.state()!=QProcess::NotRunning) return false;
+    resident.ask(std::move(prompt));
+    return true;
+  }
+  Q_INVOKABLE QVariantMap shikoResources() {
+    auto out=resources();
+    double ram=0, vram=0;
+    if (const auto pid=resident.pid(); pid>0)
+      for (const auto child : children(pid)) {
+        const auto [v,r]=footprint(child);
+        vram+=v;ram+=r;
+      }
+    out["residentRam"]=ram;out["residentVram"]=vram;
+    out["principalSpeed"]=ownsServer ? principalSpeed : QVariant();
+    return out;
+  }
+  Q_INVOKABLE QVariantMap startBrowser(QString address,int port) {
+    const QHostAddress ip(address.trimmed());
+    if (ip.isNull() || port<1024 || port>65535) return {{"error","Adresse IP ou port invalide (1024 à 65535)."}};
+    if (port==8787) return {{"error","Le port 8787 est réservé au moteur local."}};
+    const auto error=localWeb.start(ip,port,[this](const QHttpServerRequest &req,QHttpServerResponder &&r){
+      browserApi(req,std::move(r));
+    });
+    if (!error.isEmpty()) return {{"error",error}};
+    return {{"addresses",localWeb.addresses(ip,port)}};
+  }
+  Q_INVOKABLE QString browserQr(QString address) {return LocalWeb::qr(address);}
+  Q_INVOKABLE void stopBrowser() {
+    if (browser) stopChat();
+    localWeb.stop();
+  }
+  Q_INVOKABLE int utf8Bytes(QString text) { return text.toUtf8().size(); }
   Q_INVOKABLE QString localPath(QUrl url) { return url.toLocalFile(); }
   Q_INVOKABLE void execute(QString name, QStringList args) {
     if (task.state() != QProcess::NotRunning) {
@@ -246,6 +466,10 @@ public:
   }
   // profile 0 : celui déjà actif.
   Q_INVOKABLE void host(bool start, int port, int profile, int context, QStringList extra = {}) {
+    if (start && resident.loading()) {
+      emit hosting(false,"Attendez la fin du chargement de Shikō.");
+      return;
+    }
     QStringList args{"serve", "--port", QString::number(port)};
     if (profile > 0)
       args << "--profile" << QString::number(profile) << "--activate";
@@ -282,7 +506,7 @@ public:
       emit chatDone(false, error);
       return;
     }
-    if (stream)
+    if (stream || yumeReply)
       return;
     auto req = prepare(url, token, "/v1/chat/completions");
     req.setTransferTimeout(600000);
@@ -301,7 +525,7 @@ public:
     finish.clear();
     calls = {};
     stopped = false;
-    stream = http.post(req, QJsonDocument(body).toJson(QJsonDocument::Compact));
+    stream = (browser ? browserHttp : http).post(req, QJsonDocument(body).toJson(QJsonDocument::Compact));
     auto *r = stream.data();
     connect(r, &QNetworkReply::readyRead, this, [this, r] {
       if (r->error() == QNetworkReply::NoError) {
@@ -309,7 +533,7 @@ public:
         consume();
       }
     });
-    connect(r, &QNetworkReply::finished, this, [this, r] {
+    connect(r, &QNetworkReply::finished, this, [this, r, tools] {
       const auto status =
           r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
       const bool ok = r->error() == QNetworkReply::NoError;
@@ -326,7 +550,8 @@ public:
       }
       r->deleteLater();
       stream = nullptr;
-      if (ok && !stopped && finish == "tool_calls" && !calls.isEmpty()) {
+      if (browser) {browserDone(ok || stopped,stopped ? "stop" : ok ? finish : error);return;}
+      if (tools && ok && !stopped && finish == "tool_calls" && !calls.isEmpty()) {
         emit chatTools(QJsonDocument(calls).toJson(QJsonDocument::Compact));
         return;
       }
@@ -431,10 +656,83 @@ public:
   Q_INVOKABLE QString setting(QString key, QString fallback) { return settings().value(key, fallback).toString(); }
   Q_INVOKABLE void setSetting(QString key, QString value) { settings().setValue(key, value); }
   Q_INVOKABLE QVariantList discussions(QString query) { return saved.list(query); }
+  Q_INVOKABLE void stopYume() {
+    if (yumeReply) yumeReply->abort();
+  }
+  Q_INVOKABLE bool inferYume(QString policy, QString passage, int limit) {
+    if (!ownsServer || stream || yumeReply || limit < 1 || limit > 1024)
+      return false;
+    auto req = prepare(QUrl("http://127.0.0.1:8787"), {}, "/v1/chat/completions");
+    req.setTransferTimeout(180000);
+    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    const QJsonArray messages{QJsonObject{{"role","system"},{"content",policy}},
+                              QJsonObject{{"role","user"},{"content",passage}}};
+    const QJsonObject body{{"model","shinka"},{"messages",messages},{"temperature",0.0},
+                           {"max_tokens",limit},{"stream",false},{"reasoning_effort","none"}};
+    yumeReply = yumeHttp.post(req,QJsonDocument(body).toJson(QJsonDocument::Compact));
+    auto *reply = yumeReply.data();
+    connect(reply,&QNetworkReply::finished,this,[this,reply] {
+      yumeReply = nullptr;
+      const auto bytes = reply->readAll();
+      const auto doc = QJsonDocument::fromJson(bytes).object();
+      const auto choice = doc["choices"].toArray().at(0).toObject();
+      const auto message = choice["message"].toObject();
+      QString error;
+      if (reply->error() != QNetworkReply::NoError) error = reply->errorString();
+      else if (choice["finish_reason"] != "stop" || message.contains("tool_calls") ||
+               !message["content"].isString()) error = "Réponse Yume incomplète ou invalide.";
+      reply->deleteLater();
+      emit yumeResult(error,message["content"].toString(),doc["usage"].toObject().toVariantMap());
+    });
+    connect(reply,&QNetworkReply::downloadProgress,this,[reply](qint64 bytes,qint64) {
+      if (bytes > 65536) reply->abort();
+    });
+    return true;
+  }
+  // Canal privé vers le cœur. Aucune opération mémoire dans les outils du LLM.
+  Q_INVOKABLE QVariantMap memory(QVariantMap request) {
+    QProcess proc;
+    proc.start(cli(), {"memory"});
+    proc.write(QJsonDocument(QJsonObject::fromVariantMap(request)).toJson(QJsonDocument::Compact));
+    proc.closeWriteChannel();
+    if (!proc.waitForFinished(3000)) {
+      proc.kill();
+      proc.waitForFinished();
+      return {{"error", "Mémoire locale indisponible."}};
+    }
+    if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0)
+      return {{"error", message(proc.readAllStandardError())}};
+    QJsonParseError parse;
+    const auto doc = QJsonDocument::fromJson(proc.readAllStandardOutput(), &parse);
+    if (!doc.isObject()) return {{"error", "Réponse mémoire illisible."}};
+    return doc.object().toVariantMap();
+  }
+  // Les grandes archives utilisent un processus asynchrone dédié.
+  Q_INVOKABLE void transferMemory(bool importing, QString path) {
+    auto *job = new QProcess(this);
+    connect(job, &QProcess::errorOccurred, this, [this,job](QProcess::ProcessError e) {
+      if (e == QProcess::FailedToStart) {
+        emit memoryTransferred(job->errorString());
+        job->deleteLater();
+      }
+    });
+    connect(job, &QProcess::finished, this, [this,job](int code,QProcess::ExitStatus status) {
+      QString error;
+      if (status != QProcess::NormalExit || code != 0) {
+        error = message(job->readAllStandardError());
+        if (error.isEmpty()) error = "Transfert mémoire interrompu.";
+      }
+      emit memoryTransferred(error);
+      job->deleteLater();
+    });
+    job->start(cli(), {"memory"});
+    job->write(QJsonDocument(QJsonObject{{"op", importing ? "import" : "export"}, {"path", path}}).toJson());
+    job->closeWriteChannel();
+  }
   Q_INVOKABLE QVariantMap discussion(QString id) { return saved.load(id); }
   Q_INVOKABLE QString saveDiscussion(QString id, QString title, QString model,
-                                     QString messages) {
-    return saved.save(id, title, model, messages, files.path(), files.access());
+                                     QString messages, int toolBudget) {
+    return saved.save(id, title, model, messages, files.path(), files.access(), toolBudget);
   }
   // Droits de la discussion ouverte. Vide si le dossier est accepté.
   Q_INVOKABLE QString openFolder(QString path, int level) { return files.open(path, level); }
@@ -493,7 +791,7 @@ public:
   Q_INVOKABLE QString undoWrite(QString data) {
     return Files::undo(QJsonDocument::fromJson(data.toUtf8()).object().toVariantMap());
   }
-  Q_INVOKABLE bool deleteDiscussion(QString id) { return saved.remove(id); }
+  Q_INVOKABLE bool deleteDiscussion(QString id) { return (!browser || browser->id!=id) && saved.remove(id); }
   // Espace entre les paragraphes d'une réponse, absent du Markdown de Qt.
   Q_INVOKABLE void airy(QQuickTextDocument *quick) {
     auto *doc = quick ? quick->textDocument() : nullptr;
@@ -530,6 +828,12 @@ signals:
   // Tokens par seconde, tokens produits, lecture par seconde, contexte occupé.
   void chatStats(double speed, int tokens, double reading, int used);
   void toolDone(QVariantMap answer);
+  void memoryTransferred(QString error);
+  void yumeResult(QString error, QString output, QVariantMap usage);
+  void shikoChanged();
+  void browserBusyChanged();
+  void browserHistoryChanged(QString id,bool deleted);
+  void browserModelRequested(int profile);
 };
 
 int main(int argc, char **argv) {

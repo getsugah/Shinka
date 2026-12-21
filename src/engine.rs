@@ -157,7 +157,7 @@ impl Llama {
         out.take(1 << 20).read_to_string(&mut stdout)?;
         Ok((stdout, stderr))
     }
-    fn info(&self, arg: &str) -> Result<String> {
+    pub(crate) fn info(&self, arg: &str) -> Result<String> {
         let (o, e) = self.call(&[arg], 10, None)?;
         Ok(format!("{o}\n{e}").trim().to_owned())
     }

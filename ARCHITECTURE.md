@@ -1,5 +1,23 @@
 # Architecture et compatibilité
 
+## Mémoire personnelle (0.14)
+
+Le contexte immédiat et le résumé restent dans ChatPage. Discussions conserve les épisodes dans les JSON historiques. Les fiches validées et les procédures vivent dans `$XDG_DATA_HOME/shinka/memory/personal.sqlite3` (par défaut sous ~/.local/share). Le schéma versionné et l’index FTS5 évoluent dans la même transaction. Le module Rust recall réutilise rusqlite embarqué. Aucun identifiant de modèle dans les clés. La fenêtre appelle la CLI adjacente par entrée standard, avec un délai de trois secondes. Les API HTTP et les outils du modèle ne publient aucune commande de mémoire.
+
+Pour le rappel, FTS5 sélectionne les mots significatifs, puis combine BM25, importance, confiance et fraîcheur. Une fiche active seulement peut être rappelée. Le budget par défaut est 256, plafonné à un huitième du contexte et à la place disponible avant génération. La fenêtre réserve les séparateurs et la consigne fixe et majore le coût du texte par ses octets UTF-8. C’est une estimation conservatrice, dépendante du tokenizer et du gabarit pour le décompte exact. Au plus six fiches par tour. La recherche lexicale fonctionne en CPU. Les embeddings et la détection libre de contradictions restent à étudier.
+
+La provenance relie une fiche à un message ou à une saisie manuelle. Le sujet explicite ou déduit de formes françaises simples regroupe les fiches à comparer. Une hypothèse automatique est conservée à vérifier. Les conflits retirent les deux versions du rappel. Les empreintes de contenu normalisé et de source oubliée filtrent les suggestions ultérieures. Les empreintes ne fournissent pas de chiffrement.
+
+Le modèle reçoit le texte rappelé au rôle utilisateur. La politique de la fenêtre et l’autorisation des outils restent dans le code. Une réponse proposant un outil alors que le client les a désactivés est ignorée par le transport. Le journal de conversation garde les identifiants utilisés. La consultation résout ces identifiants à la demande et respecte les oublis ultérieurs.
+
+### Yume
+
+Le schéma SQLite 2 ajoute les cycles, leur file d’événements, les lots en attente et les propositions. Le premier cycle indexe les discussions historiques. Ensuite, le client signale les sauvegardes locales dans `events`, indépendamment du réglage des préférences automatiques. Yume prend une borne de journal, regroupe les événements par discussion et écarte les passages déjà traités par empreinte de source et de contenu. Les discussions temporaires restent hors de l’historique. La sauvegarde JSON et la notification SQLite sont distinctes. Un arrêt exactement entre ces deux écritures peut retarder le traitement jusqu’à une nouvelle sauvegarde de la discussion.
+
+Le bridge utilise un client HTTP sans proxy sur la boucle locale vers le serveur démarré par la fenêtre. Chaque requête transporte une consigne fixe et un lot de citations, avec une enveloppe conservatrice en octets UTF-8 et jusqu’à 640 tokens de sortie. Le client valide la structure, les longueurs, le rattachement de la citation au passage et les types admis. Il ne propose aucun outil. Pour limiter les attributions erronées, seuls les messages utilisateur sont analysés et une décision requiert une formulation explicite reconnue. La qualité de l’extraction dépend du modèle et la confiance est indicative.
+
+Le rapport compare les doublons normalisés et les sujets communs. Un marqueur explicite de correction distingue une actualisation d’une contradiction potentielle. Les paraphrases et les conflits entre sujets mal alignés peuvent échapper à la détection. Le lot et ses propositions sont validés atomiquement. Le nonce empêche de valider deux fois le même lot. Chaque application vérifie de nouveau le témoin d’oubli, la provenance et la version de la fiche remplacée. Le point de reprise avance après revue complète. L’annulation utilise le journal inverse et refuse toute modification concurrente incompatible, ou tout oubli intervenu depuis. Elle garde le point de reprise. Les exports mémoire 0.14 sauvegardent les fiches et oublis, le suivi des cycles reste dans la base locale.
+
 Le binaire Rust utilise la cible x86-64 standard. La sélection des instructions de calcul appartient à la distribution de llama.cpp utilisée.
 
 - src/hardware.rs lit procfs, sysfs, DRM et hwmon sans privilèges. Les valeurs absentes restent nulles. Les caches décrivent CPU0. Les compteurs VRAM dépendent du pilote. Les versions Mesa, les domaines powercap et la topologie complète restent à intégrer.
@@ -16,6 +34,16 @@ Sur Kaji, les essais historiques b13530 ont chargé IQ3_XXS et Q4_K_M en mode hy
 ## Accès réseau
 
 Le serveur Rust expose une liste restreinte de routes HTTP et démarre llama-server sur un socket Unix privé. Le réseau utilise TLS et un jeton Bearer. Les endpoints de gestion sont en lecture seule. La sélection du profil et les imports restent locaux. Les modèles sont contrôlés par empreinte avant utilisation. Voir SERVER.md.
+
+L’accès web est une écoute distincte dans le client Qt. Qt HTTP Server sert des ressources compilées dans le binaire et des routes métier étroites. Les adresses de transport, l’en-tête Host et l’origine sont contrôlés, et les appels métier exigent un en-tête de requête dédié. Ces vérifications cloisonnent le navigateur. Les appareils du réseau privé autorisé accèdent aux routes sans authentification.
+
+Le bridge confie la génération web à son transport local existant, transforme le flux de llama.cpp en NDJSON et écrit dans le magasin Discussions commun. Au plus une opération interactive possède le transport. Le navigateur demande le chargement à la fenêtre et n’accède qu’aux profils réglés. L’écoute web a la durée de vie du client graphique. Le Markdown est composé avec des nœuds texte et des éléments autorisés. L’icône et le manifeste soutiennent l’ajout à l’écran d’accueil, et le QR est encodé localement.
+
+## Shikō
+
+La fenêtre démarre `shinka resident` dans un second QProcess. Le lanceur réutilise le superviseur de llama-server et parle avec Qt sur un socket Unix placé dans un répertoire privé. Il force le CPU, garde le cache KV en RAM, désactive l’offload et masque les périphériques des backends GPU. L’instance reste disponible sans générer entre les demandes et suit le cycle de vie de la fenêtre. Elle ne participe ni au verrou du moteur principal ni aux routes web, à Yume et à la mémoire.
+
+Le résident vérifie la fenêtre du GGUF, les threads et le batch. Il estime les poids, les buffers et un cache KV F16 puis contrôle la réserve RAM avant chargement et pendant l’initialisation. Le principal vérifie également sa réserve RAM et, si elle est renseignée, la marge VRAM détectée. Ces estimations servent de filtre avant le démarrage et le moteur reste responsable des allocations réelles. L’échec d’une instance remonte sans arrêter l’autre.
 
 ## Mesures de phase 2
 
@@ -58,6 +86,7 @@ Les outils sont exécutés par la fenêtre, jamais par le serveur. Les limites s
 - ui/files.h : chemins ouverts avec openat2 (RESOLVE_BENEATH, sans lien symbolique) à partir du dossier choisi. Écriture par fichier temporaire puis renommage, après vérification que le fichier est celui qui a été montré. Dossier personnel entier, racine et dossiers cachés refusés.
 - ui/web.h : lecture seule, sans cookie. read_page n’ouvre qu’une adresse venue d’une recherche ou d’un message de l’utilisateur. Adresses locales refusées à chaque redirection. Limite connue : le nom est résolu une seconde fois par Qt au moment de la connexion.
 - Fichiers et Internet ensemble : après un accès aux fichiers, chaque recherche demande un accord, pour qu’une page ou un fichier piégé ne puisse pas faire sortir de données sans être vu.
-- Un refus vaut pour toute la réponse. Vingt étapes au maximum par réponse. Les anciens résultats sont retirés quand ils dépassent la moitié du contexte.
+- Un refus vaut pour toute la réponse. Le client compte chaque appel avant de le lancer. Le budget propre à la discussion est enregistré dans son JSON. Une suspension conserve en mémoire la file, les appels appariés et leurs résultats. Le plafond de 300 reste valable après prolongation. Deux séquences courtes d’appels et résultats identiques suivies du début d’une troisième suspendent le flux. La conclusion envoie une transcription de texte avec les outils désactivés.
+- Le client conserve le fil de travail original et réduit la copie envoyée selon la place disponible. Les anciens lots sont tronqués ou retirés en bloc pour préserver l’appariement appel/résultat.
 
 placement::split donne la part des couches posées sur la carte, en poids, à partir du modèle et du réglage enregistrés. Les tables hors des couches, seulement consultées, n’y sont pas comptées : la part diffère donc de la mémoire occupée. Ce n’est pas une part du temps de calcul.

@@ -68,6 +68,11 @@ impl Loaded {
                 _ => return Err("cache non validé".into()),
             },
             flash: params["flash_attention"].as_bool().unwrap_or(true),
+            advanced: if params["advanced"].is_null() {
+                Default::default()
+            } else {
+                serde_json::from_value(params["advanced"].clone())?
+            },
         };
         Ok(Self {
             id,
@@ -86,19 +91,36 @@ impl Loaded {
         if tokens < 2 || tokens >= self.context || prompt.trim().is_empty() {
             return Err("texte ou longueur invalide".into());
         }
-        let generation = engine.generate(
-            Request {
-                path: &self.path,
-                device: &self.candidate.device,
-                prompt,
-                context: self.context,
-                tokens,
-                timeout: 600,
-                tuning: Some((&self.candidate, false)),
-            },
-            &self.probe,
-            None,
-        )?;
+        let request = Request {
+            path: &self.path,
+            device: &self.candidate.device,
+            prompt,
+            context: self.context,
+            tokens,
+            timeout: 600,
+            tuning: Some((&self.candidate, false)),
+        };
+        let generation = if self.candidate.advanced.strict {
+            let limits = crate::memory::Limits {
+                reserve_ram_mib: 1024,
+                max_as_mib: None,
+                drm_card: None,
+                reserve_vram_mib: None,
+            };
+            let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+            for signal in [libc::SIGINT, libc::SIGTERM] {
+                signal_hook::flag::register(signal, stop.clone())?;
+            }
+            let mut monitor = crate::monitor::Monitor::new(stop, limits);
+            let mut result = crate::trial_server::Trial::spawn(engine, &request, limits)?
+                .measure(&request, &mut monitor)?;
+            result["device"] = json!(self.candidate.device);
+            result["requested_tokens"] = json!(tokens);
+            result["version"] = self.probe["version"].clone();
+            result
+        } else {
+            engine.generate(request, &self.probe, None)?
+        };
         Ok(json!({"profile":self.id,"generation":generation}))
     }
 }

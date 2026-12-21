@@ -8,7 +8,15 @@ ColumnLayout {
     id: root
     required property var app
     spacing: 12
-    S.PageTitle { text: "Avancé" }
+    RowLayout {
+        Layout.fillWidth: true
+        S.PageTitle { text: "Avancé" }
+        Item { Layout.fillWidth: true }
+        S.Button { text: bridge.shiko.state === "ready" ? "Shikō · actif" : "Shikō…"; onClicked: shikoPanel.open() }
+        S.Button { text: webPanel.active ? "Interface web · active" : "Interface web…"; onClicked: webPanel.open() }
+    }
+    WebPanel { id: webPanel; parent: QQ.Overlay.overlay }
+    ShikoPanel { id: shikoPanel; app: root.app; parent: QQ.Overlay.overlay }
     S.Title { text: "Serveur distant" }
     RowLayout {
         Layout.fillWidth: true

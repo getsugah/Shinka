@@ -110,7 +110,9 @@ fn header(path: &Path) -> Result<(Reader, u64, u64, Map<String, Value>)> {
             ".expert_used_count",
             ".embedding_length",
             ".attention.head_count",
+            ".attention.head_count_kv",
             ".attention.key_length",
+            ".attention.value_length",
         ]
         .iter()
         .any(|s| key.ends_with(s));

@@ -14,16 +14,21 @@ pub struct Candidate {
     pub cache: Cache,
     /// Faster, but some GPU drivers crash while compiling its shaders.
     pub flash: bool,
+    pub advanced: crate::advanced::Advanced,
 }
 impl Candidate {
     pub fn without_flash(&self) -> Option<Self> {
         (self.layers > 0 && self.flash).then(|| Self {
             flash: false,
+            advanced: crate::advanced::Advanced {
+                kv_type: None,
+                ..self.advanced.clone()
+            },
             ..self.clone()
         })
     }
     pub fn json(&self) -> Value {
-        json!({"device":self.device,"threads":self.threads,"gpu_layers":self.layers,"cpu_expert_prefix":self.cpu_experts,"flash_attention":self.flash,
+        json!({"device":self.device,"threads":self.threads,"gpu_layers":self.layers,"cpu_expert_prefix":self.cpu_experts,"flash_attention":self.flash,"advanced":self.advanced,
 "kv":match self.cache{Cache::Auto=>"f16",Cache::Host=>"f16_cpu"}})
     }
 }
@@ -79,7 +84,7 @@ impl Layout {
                 need += expert
             }
         }
-        Some(need)
+        Some(need + (u64::from(c.advanced.expert_cache.unwrap_or(0)) << 20))
     }
     pub fn fits(&self, c: &Candidate, free: u64) -> bool {
         self.weight(c).is_some_and(|need| need <= free)
@@ -133,6 +138,7 @@ impl Layout {
             cpu_experts: 0,
             cache: Cache::Auto,
             flash: true,
+            advanced: Default::default(),
         };
         while c.layers > 0 && !self.fits(&c, free) {
             c.layers -= 1
@@ -187,6 +193,7 @@ pub fn split(model: &Value, parameters: &Value) -> Option<Value> {
         cpu_experts: number("cpu_expert_prefix").unwrap_or(0),
         cache: Cache::Auto,
         flash: true,
+        advanced: Default::default(),
     };
     let all = layout.weight(&Candidate {
         layers: blocks + 1,
@@ -265,6 +272,7 @@ mod tests {
             cpu_experts,
             cache: Cache::Auto,
             flash: true,
+            advanced: Default::default(),
         };
         let moe = Layout {
             weights: vec![[1, 9]; 8],

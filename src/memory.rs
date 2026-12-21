@@ -18,19 +18,7 @@ pub struct Limits {
 }
 impl Limits {
     pub fn check(&self) -> Result<()> {
-        let available = fs::read_to_string("/proc/meminfo")?
-            .lines()
-            .find_map(|s| {
-                s.strip_prefix("MemAvailable:")?
-                    .split_whitespace()
-                    .next()?
-                    .parse::<u64>()
-                    .ok()
-            })
-            .ok_or("MemAvailable indisponible")?;
-        if available < self.reserve_ram_mib * 1024 {
-            return Err("réserve RAM insuffisante".into());
-        }
+        require_ram(self.reserve_ram_mib << 20, 0)?;
         if let (Some(card), Some(min)) = (self.drm_card, self.reserve_vram_mib) {
             let root = format!("/sys/class/drm/card{card}/device");
             let total =
@@ -43,6 +31,29 @@ impl Limits {
         }
         Ok(())
     }
+}
+pub(crate) const SYSTEM_RESERVE: u64 = 1 << 30;
+pub(crate) fn require_ram(reserve: u64, loading: u64) -> Result<()> {
+    let available = fs::read_to_string("/proc/meminfo")?
+        .lines()
+        .find_map(|s| {
+            s.strip_prefix("MemAvailable:")?
+                .split_whitespace()
+                .next()?
+                .parse::<u64>()
+                .ok()
+        })
+        .ok_or("MemAvailable indisponible")?
+        .saturating_mul(1024);
+    if available < reserve.saturating_add(loading) {
+        return Err(format!(
+            "réserve RAM insuffisante : {} Mio disponibles, {} Mio requis (réserve incluse)",
+            available >> 20,
+            reserve.saturating_add(loading).div_ceil(1 << 20)
+        )
+        .into());
+    }
+    Ok(())
 }
 
 pub fn oom_kills() -> Option<u64> {

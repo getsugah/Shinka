@@ -1,11 +1,11 @@
 Name: shinka
-Version: 0.13.0
+Version: 0.18.0
 Release: 1%{?dist}
 Summary: Shinka desktop optimizer and local inference client
 License: LicenseRef-Proprietary AND MIT
 Source0: shinka.tar
 ExclusiveArch: x86_64
-Requires: shinka-server = %{version}-%{release}, qt6-qtdeclarative, qt6-qtsvg
+Requires: shinka-server = %{version}-%{release}, qt6-qtdeclarative, qt6-qtsvg, qt6-qthttpserver >= 6.8, qrencode-libs
 %global debug_package %{nil}
 %global __provides_exclude_from ^/usr/lib/shinka/.*$
 %global __requires_exclude ^lib(ggml|llama|mtmd).*$

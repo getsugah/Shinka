@@ -1,6 +1,48 @@
 # Shinka — 進化
 
-Version 0.13.0 expérimentale. Catalogue de modèles, réglage automatique, discussion, CLI, serveur de texte et interface Qt 6 avec Sora UI.
+Version 0.18.0 expérimentale. Catalogue de modèles, réglage automatique, discussion, mémoire personnelle avec Yume, CLI, serveur de texte, interface Qt 6 avec Sora UI et accès web local.
+
+## Budget d’outils par discussion
+
+Dans **Discussion → Réglages → Discussion**, choisir **Standard** (20), **Approfondi** (50), **Analyse de projet** (100) ou **Avancé** (200). Le choix reste associé à la discussion. Chaque appel compte pour une étape, y compris si plusieurs appels sont proposés à la fois ou si une opération est refusée.
+
+Au point de contrôle, **Autoriser 20 étapes supplémentaires** reprend le lot en cours avec les mêmes permissions et les résultats déjà obtenus. **Terminer l’analyse** demande une conclusion avec les informations collectées et retire les outils de la requête. À 300 appels ou quand deux séquences identiques produisent les mêmes résultats, la conclusion et l’annulation restent disponibles.
+
+La réponse partielle et le message de suspension restent dans l’historique. La reprise du lot est disponible tant que l’investigation reste ouverte. Quitter la discussion ou fermer Shinka termine la session suspendue. Si la fenêtre de contexte impose de réduire les données envoyées, Shinka garde en mémoire le fil original et transmet des extraits.
+
+## Shikō · Modèle résident
+
+Dans **Avancé → Shikō…**, sélectionner un GGUF local, régler les threads, le contexte, le batch et le format du cache KV, puis choisir **Charger Shikō**. L’encadré **Tester Shikō** envoie un échange indépendant à ce modèle CPU. Le bouton **Décharger Shikō** libère ses ressources. Les paramètres sont mémorisés et le chargement est manuel à chaque session.
+
+Les deux moteurs ont leur propre contexte. Shikō reste chargé quand le modèle principal est remplacé ou arrêté. Les tests de Shikō et les benchmarks de l’autotuner sont mutuellement exclus dans la fenêtre. La section affiche séparément le RSS et la VRAM observables via Linux et les derniers débits affichés par les moteurs.
+
+## Accès web
+
+Dans **Avancé → Interface web…**, choisir une adresse et un port puis activer l’interface pour la session. `127.0.0.1:8799` convient au même ordinateur. Pour un iPhone sur le même réseau, choisir `0.0.0.0`, puis sélectionner l’adresse privée proposée et scanner son QR code. Dans Safari, utiliser **Partager → Sur l’écran d’accueil**. Le raccourci a besoin de joindre Shinka et la fenêtre doit rester ouverte.
+
+Le serveur web utilise HTTP sans authentification. Tout appareil joignant le port depuis le réseau privé a accès aux discussions, à la mémoire et aux commandes proposées par la page. Activer uniquement sur un réseau de confiance et garder ce port hors d’Internet. Le serveur web est désactivé à chaque démarrage. L’adresse et le port sont mémorisés.
+
+Le navigateur reprend les conversations du bureau, consulte la mémoire en lecture seule et charge un modèle déjà réglé. La génération n’utilise ni les outils du bureau ni le rappel de mémoire. Les réglages web prennent les valeurs du bureau au premier chargement et restent propres à l’onglet. Une opération moteur en cours bloque le lancement d’une autre génération ou le changement de modèle. Fermer un onglet peut laisser la réponse se terminer. Utiliser **Interrompre** pour l’arrêter.
+
+## Mémoire personnelle
+
+Dans une discussion locale, saisir « Retenir que Musubi deviendra le panneau de configuration officiel de Sora. ». Ouvrir une nouvelle discussion locale et demander « Quel sera le rôle de Musubi ? ». Le bouton **Consulter** du message « Souvenirs utilisés » ouvre les fiches utilisées dans cet échange. La recherche fonctionne sur les mots du message. Les synonymes peuvent nécessiter une reformulation.
+
+La page **Mémoire** permet d’ajouter, rechercher, filtrer, corriger ou oublier une fiche et d’en régler l’importance. Les catégories sont sémantique, procédurale et épisodique. Les suggestions automatiques sont désactivées au départ. Leur activation propose quelques préférences de présentation exprimées par l’utilisateur, à valider dans la page Mémoire. Deux valeurs actives pour un même sujet passent en conflit. Archiver la version écartée, puis activer celle à garder.
+
+**Discussion temporaire** ouvre un échange dont les messages, rappels et propositions restent hors du stockage persistant. En discussion ordinaire, le rappel est disponible en local lorsque les outils Internet et dossier sont fermés. Une discussion ayant utilisé la mémoire reste réservée au modèle local, outils désactivés. Le budget se règle dans Mémoire, zéro désactive le rappel.
+
+**Exporter** crée un nouveau fichier JSON privé, en clair, avec les fiches et les empreintes des oublis. **Restaurer** le charge dans une mémoire vierge. L’historique des discussions et les préférences de l’interface se sauvegardent séparément. Oublier une fiche la retire du rappel. Les messages déjà écrits restent dans leur discussion, que l’utilisateur peut supprimer séparément.
+
+La commande locale `shinka memory` accepte une requête JSON sur son entrée standard, par exemple `echo '{"op":"list","query":"Musubi"}' | shinka memory`.
+
+### Consolider avec Yume
+
+Ouvrir **Mémoire → Yume…**. Charger le modèle local actif ou choisir un autre modèle réglé, puis lancer la consolidation. Yume utilise le serveur local et garde la discussion active à part. Le modèle sélectionné remplace celui déjà chargé. Prévoir au moins 2 048 tokens de contexte.
+
+Le rapport associe chaque proposition à une citation de l’utilisateur, à sa source et à un niveau de confiance. Vérifier les citations, puis valider ou rejeter chaque proposition. « Remplacer la fiche » rend l’ancienne version obsolète. Une hypothèse validée reste à vérifier. Terminer le cycle après ces décisions. Un cycle terminé peut être annulé depuis l’historique si les fiches concernées sont toujours dans l’état attendu.
+
+Après une interruption, rouvrir Yume et cliquer sur **Reprendre**. Le dernier lot incomplet est soumis de nouveau. Si un modèle renvoie régulièrement des réponses invalides ou vides, choisir un modèle plus capable. La consolidation porte sur les déclarations de l’utilisateur dans les discussions locales enregistrées, y compris les résultats d’expériences qu’il y a consignés. Elle fonctionne sur demande.
 
 ## Installation depuis le dépôt Sora
 

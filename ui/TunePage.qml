@@ -8,7 +8,11 @@ QQ.ScrollView {
     id: root
     required property var app
     readonly property bool running: app.task === "optimize"
-    readonly property var ranking: app.ranking()
+    readonly property var ranking: app.tuneReport.ranking
+        ? app.tuneReport.ranking.map(r => ({label:app.describe(r.parameters), short:r.short_decode_tps, long:r.long_decode_tps}))
+        : app.ranking()
+    readonly property var reference: app.tuneReport.placement_reference || ({})
+    readonly property var winner: app.tuneReport.winner || ({})
     property var live: ({})
     contentWidth: availableWidth; clip: true
     Timer { interval: 1000; repeat: true; triggeredOnStart: true; running: root.visible && root.running; onTriggered: root.live = bridge.resources() }
@@ -33,6 +37,36 @@ QQ.ScrollView {
             }
             S.Button { visible: root.running; text: "Arrêter"; onClicked: bridge.cancel() }
             S.Button { visible: !root.running; text: "Discuter"; primary: true; enabled: !root.app.busy; onClicked: root.app.start(root.app.tuned) }
+        }
+        S.Caption {
+            Layout.fillWidth: true; wrapMode: Text.Wrap
+            visible: root.reference.short_gain_percent !== undefined
+            text: "Écart à la référence · court " + root.reference.short_gain_percent?.toFixed(1) +
+                " % · long " + root.reference.long_gain_percent?.toFixed(1) + " %"
+        }
+        S.Caption {
+            Layout.fillWidth: true; wrapMode: Text.Wrap
+            readonly property var measures: [
+                root.winner.load_ms != null ? "Chargement " + Math.round(root.winner.load_ms) + " ms" : "",
+                root.winner.first_token_ms != null ? "Première sortie " + Math.round(root.winner.first_token_ms) + " ms" : "",
+                root.winner.draft_acceptance != null ? "Acceptation " + Math.round(root.winner.draft_acceptance * 100) + " %" : "",
+                root.winner.peak_rss_kib != null ? "Pic RAM " + (root.winner.peak_rss_kib / 1048576).toFixed(2) + " Gio" : "",
+                root.winner.minimum_free_vram_bytes != null ? "VRAM libre min. " + (root.winner.minimum_free_vram_bytes / 1073741824).toFixed(2) + " Gio" : ""
+            ].filter(Boolean)
+            visible: measures.length > 0
+            text: measures.join(" · ")
+        }
+        QQ.TextArea {
+            Layout.fillWidth: true; visible: !!root.app.tuneReport.winner
+            readOnly: true; textFormat: TextEdit.PlainText; selectByMouse: true
+            wrapMode: TextEdit.Wrap; font.family: S.Theme.fontMono; color: S.Theme.text
+            text: root.app.tuneReport.winner ? JSON.stringify(root.app.tuneReport.winner.parameters, null, 2) : ""
+        }
+        S.Caption {
+            Layout.fillWidth: true; wrapMode: Text.Wrap
+            visible: !!root.app.tuneAudit.ignored
+            text: Object.entries(root.app.tuneAudit.ignored || {}).filter(e => e[1])
+                .map(e => e[0] + " · " + e[1]).join("\n")
         }
         ColumnLayout {
             Layout.fillWidth: true; spacing: 6; visible: root.running
@@ -87,8 +121,11 @@ QQ.ScrollView {
                     width: (parent.width - 28) * row.modelData.short / root.ranking.reduce((m, r) => Math.max(m, r.short), 1); height: 2; radius: 1
                     color: row.index === 0 ? S.Theme.success : S.Theme.track
                 }
-                S.Label { anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter } text: row.modelData.label }
-                S.Label { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: Math.round(row.modelData.short) + " tokens/s" + (row.modelData.long > 0 ? " · " + Math.round(row.modelData.long) + " en longue" : ""); color: row.index === 0 ? S.Theme.text : S.Theme.textSecondary }
+                S.Label {
+                    anchors { left: parent.left; leftMargin: 14; right: speed.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    elide: Text.ElideRight; text: row.modelData.label
+                }
+                S.Label { id: speed; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: Math.round(row.modelData.short) + " tokens/s" + (row.modelData.long > 0 ? " · " + Math.round(row.modelData.long) + " en longue" : ""); color: row.index === 0 ? S.Theme.text : S.Theme.textSecondary }
             }
         }
     }

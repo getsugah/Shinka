@@ -110,17 +110,26 @@ public:
   }
   // Identifiant de la discussion, vide si l'écriture a échoué.
   QString save(QString id, const QString &title, const QString &model, const QString &messages,
-               const QString &folder = {}, int access = 0) {
+               const QString &folder = {}, int access = 0, int toolBudget = 0) {
     if (id.isEmpty())
       id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const auto path = file(id);
     if (path.isEmpty() || !QDir().mkpath(dir()))
       return {};
     QFile::setPermissions(dir(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    if (toolBudget == 0) {
+      // Le client web réécrit les messages d'une discussion sans changer ses réglages.
+      QFile prior(path);
+      if (prior.open(QIODevice::ReadOnly))
+        toolBudget = QJsonDocument::fromJson(prior.readAll()).object()["tool_budget"].toInt();
+    }
+    if (toolBudget != 50 && toolBudget != 100 && toolBudget != 200)
+      toolBudget = 20;
     const QJsonObject data{{"title", title}, {"model", model},
                            {"updated", double(QDateTime::currentMSecsSinceEpoch())},
                            {"folder", folder},
                            {"access", std::min(access, 2)},
+                           {"tool_budget", toolBudget},
                            {"messages", QJsonDocument::fromJson(messages.toUtf8()).array()}};
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly))

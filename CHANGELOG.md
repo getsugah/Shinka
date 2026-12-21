@@ -1,5 +1,28 @@
 # Historique
 
+## 0.18.0 — 2026-12-21
+
+- Shikō phase 1 : second moteur résident CPU/RAM, réglages, chargement, test et télémétrie indépendants depuis Avancé.
+- Discussion : budgets d’outils par conversation, suspension, reprise, conclusion sans outils et détection de répétitions.
+
+## 0.17.0 — 2026-12-21
+
+- Autotuner : essais de spéculation MTP et n-gram, cache d’experts et options de calcul avancées. Mesures sur serveur privé et réutilisation du modèle chargé entre essais compatibles.
+- Rapport comparé au placement de référence, paramètres avancés enregistrés dans le profil et modifiables depuis l’interface.
+
+## 0.16.0
+
+- Interface web intégrée au client, à activer par session. Discussions partagées, lecture de la mémoire, génération en flux et contrôle du modèle local.
+
+## 0.15.0 — 2026-12-21
+
+- Yume : consolidation locale manuelle, reprise par lot, revue des propositions, historique et annulation transactionnelle d’un cycle.
+
+## 0.14.0 — 2026-12-21
+
+- Mémoire personnelle SQLite/FTS5 accessible dans la fenêtre et par la CLI. Rappel local borné, sources, traitement des conflits, oubli, sauvegarde et restauration.
+- Discussions temporaires, suggestions de préférences sur activation et consultation des souvenirs utilisés par échange.
+
 ## 0.13.0 — 2026-12-20
 
 - Barre de droite : quantification, taille, couches, experts et compatibilité MTP du modèle.

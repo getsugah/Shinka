@@ -12,6 +12,7 @@ ColumnLayout {
     readonly property string path: profile ? profile.model : ""
     readonly property var own: app.engineOf(path)
     readonly property var base: profile ? profile.winner.parameters : ({})
+    readonly property var tuned: base.advanced || ({})
     readonly property bool card: !!base.device && base.device !== "cpu"
     readonly property int layers: model && model.layers ? model.layers : 0
     readonly property int placed: own.layers ?? base.gpu_layers ?? 0
@@ -36,19 +37,21 @@ ColumnLayout {
         visible: root.open
         Layout.fillWidth: true; spacing: 6
         Choice {
-            label: "MTP"; origin: "Sans"; value: root.own.draft === "ngram" || (root.model && root.model.mtp) ? root.own.draft : undefined
+            label: "MTP / spéculation"
+            origin: root.tuned.draft === "mtp" ? "MTP · " + (root.tuned.draft_tokens || 3) + " tokens" : root.tuned.draft === "ngram" ? "D’après le texte" : "Sans"
+            value: root.own.draft
             enabled: !!root.model
             note: root.model && root.model.mtp ? "Le modèle propose plusieurs tokens d'avance, puis les vérifie. Même réponse, souvent plus vite."
                                                : "Ce modèle ne contient pas de MTP : seule l'anticipation d'après le texte est possible."
-            options: (root.model && root.model.mtp ? [1, 2, 3, 4, 5, 6, 8].map(n => ({ text: n + (n > 1 ? " tokens" : " token"), value: n })) : [])
-                .concat([{ text: "D'après le texte", value: "ngram" }])
+            options: (root.model && root.model.mtp ? [1, 2, 3, 4, 5, 6, 8].map(n => ({ text: "MTP · " + n + (n > 1 ? " tokens" : " token"), value: n })) : [])
+                .concat([{ text: "D’après le texte", value: "ngram" }, { text: "Sans", value: "none" }])
             onPicked: v => root.set("draft", v)
         }
         Choice {
-            label: "Cache KV"; origin: "f16"; value: root.own.kvType
+            label: "Cache KV"; origin: root.tuned.kv_type || "f16"; value: root.own.kvType
             enabled: root.own.flash !== "off"
             note: "Format de la mémoire du contexte. Plus petit : plus de place libre, un peu moins de précision."
-            options: ["q8_0", "q4_0"].map(t => ({ text: t, value: t }))
+            options: ["f16", "q8_0", "q4_0"].map(t => ({ text: t, value: t }))
             onPicked: v => root.set("kvType", v)
         }
         Choice {
@@ -60,13 +63,13 @@ ColumnLayout {
             onPicked: v => root.set("kvPlace", v)
         }
         Choice {
-            label: "Batch"; origin: "2048"; value: root.own.batch
+            label: "Batch"; origin: String(root.tuned.batch || 2048); value: root.own.batch
             note: "Tokens lus par lot. Agit sur la lecture des longs messages, pas sur la vitesse d'écriture."
             options: root.numbers([512, 1024, 2048, 4096, 8192])
             onPicked: v => root.set("batch", v)
         }
         Choice {
-            label: "UBatch"; origin: "512"; value: root.own.ubatch
+            label: "UBatch"; origin: String(root.tuned.ubatch || 512); value: root.own.ubatch
             note: "Tokens calculés à la fois. Plus grand : lecture plus rapide, mais plus de place prise sur la carte."
             options: root.numbers([128, 256, 512, 1024, 2048, 4096])
             onPicked: v => root.set("ubatch", v)
@@ -94,9 +97,9 @@ ColumnLayout {
         Choice {
             visible: root.card && !!root.model && root.model.experts > 0
             enabled: root.placed > 0 && root.outside > 0
-            label: "Cache d'experts"; origin: "Sans"; value: root.own.expertCache
+            label: "Cache d'experts"; origin: root.tuned.expert_cache ? root.tuned.expert_cache + " Mio" : "Sans"; value: root.own.expertCache
             note: "Place réservée sur la carte pour les experts en mémoire les plus utilisés."
-            options: root.memory([1, 2, 3, 4, 6, 8])
+            options: [{text:"Sans",value:0},{text:"128 Mio",value:128},{text:"256 Mio",value:256},{text:"512 Mio",value:512}].concat(root.memory([1, 2, 3, 4, 6, 8]))
             onPicked: v => root.set("expertCache", v)
         }
         Choice {
@@ -104,6 +107,30 @@ ColumnLayout {
             note: "Cœurs du processeur utilisés par le modèle."
             options: root.range(1, bridge.threads())
             onPicked: v => root.set("threads", v)
+        }
+        Choice {
+            visible: !!root.tuned.strict
+            label: "Threads batch"; origin: String(root.tuned.batch_threads || "Automatique"); value: root.own.batchThreads
+            options: root.range(1, bridge.threads())
+            onPicked: v => root.set("batchThreads", v)
+        }
+        Choice {
+            visible: !!root.tuned.strict
+            label: "Chargement"; origin: root.tuned.load_mode || "auto"; value: root.own.loadMode
+            options: ["auto","none","mmap","mlock"].map(t => ({text:t,value:t}))
+            onPicked: v => root.set("loadMode", v)
+        }
+        Choice {
+            visible: !!root.tuned.cpu_mask
+            label: "Affinité CPU"; origin: "Cœurs physiques du profil"; value: root.own.affinity
+            options: [{text:"Topologie système",value:"auto"}]
+            onPicked: v => root.set("affinity", v)
+        }
+        Choice {
+            visible: root.card && !!root.tuned.strict
+            label: "Offload des opérations"; origin: root.tuned.no_op_offload ? "Désactivé" : "Auto"; value: root.own.opOffload
+            options: [{text:"Auto",value:"auto"},{text:"Désactivé",value:"off"}]
+            onPicked: v => root.set("opOffload", v)
         }
         Choice {
             visible: root.card

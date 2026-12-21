@@ -82,6 +82,14 @@ Rectangle {
             }
 
             Section { text: "Discussion" }
+            Choice {
+                visible: !root.app.remote
+                label: "Budget des outils"; origin: "Standard · 20"
+                enabled: !root.chat.answering
+                value: root.chat.toolBudget === 20 ? undefined : root.chat.toolBudget
+                options: [{text:"Approfondi · 50",value:50}, {text:"Analyse de projet · 100",value:100}, {text:"Avancé · 200",value:200}]
+                onPicked: v => root.chat.setToolBudget(v === undefined ? 20 : v)
+            }
             RowLayout {
                 Layout.fillWidth: true
                 S.Caption { text: "Compacter si besoin" }

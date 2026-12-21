@@ -48,6 +48,24 @@ Window {
     property bool panel: bridge.setting("Chat/panneau", "1") === "1"
     property var contexts: JSON.parse(bridge.setting("Chat/contextes", "{}"))
     property bool compacting: bridge.setting("Chat/compactage", "1") === "1"
+    property bool autoMemory: bridge.setting("Memory/automatic", "0") === "1"
+    property int memoryBudget: Number(bridge.setting("Memory/budget", "256"))
+    property bool yumeBusy: false
+    readonly property bool chatBusy: chat.answering
+    Binding {
+        target: bridge; property: "browserState"
+        value: ({
+            ready: win.ready && win.serving && !win.remote && !win.afterStop,
+            context: win.context, profile: win.active,
+            model: win.current ? win.nameOf(win.current.model) : "",
+            busy: win.busy || win.chatBusy || win.yumeBusy || !!win.afterStop || (win.serving && !win.ready),
+            models: win.models.filter(m => m.available && win.profileFor(m.path, win.contextOf(m.path)))
+                .map(m => ({id:win.profileFor(m.path,win.contextOf(m.path)).id,label:win.displayName(m)})),
+            reasoning: ["none","low","auto"][win.thinking],
+            temperature: [0.2,0.7,1.1][win.style]
+        })
+    }
+    function showMemories(ids) { page = 4; memories.showUsed(ids) }
     onCompactingChanged: bridge.setSetting("Chat/compactage", compacting ? "1" : "0")
     // Réglages du moteur changés à la main, par modèle ; absents : valeurs d'origine.
     property var engines: JSON.parse(bridge.setting("Chat/moteur", "{}"))
@@ -68,14 +86,16 @@ Window {
         const card = w.device !== "cpu"
         const add = (flag, v) => { if (v !== undefined) out.push(flag, String(v)) }
         add("--batch", e.batch); add("--ubatch", e.ubatch); add("--threads", e.threads)
+        add("--batch-threads", e.batchThreads); add("--load-mode", e.loadMode); add("--op-offload", e.opOffload); add("--affinity", e.affinity)
         add("--prompt-cache", e.promptCache)
         if (e.flash !== "off") add("--kv-type", e.kvType)
-        if (e.draft === "ngram") add("--draft", "ngram")
+        if (e.draft === "ngram" || e.draft === "none") add("--draft", e.draft)
         else if (e.draft !== undefined && m && m.mtp) { add("--draft", "mtp"); add("--draft-tokens", e.draft) }
         if (!card) return out
         add("--kv-place", e.kvPlace); add("--flash", e.flash)
         add("--gpu-layers", e.layers); add("--cpu-experts", e.experts)
         if ((e.layers ?? w.gpu_layers) > 0 && (e.experts ?? w.cpu_expert_prefix ?? 0) > 0) add("--expert-cache", e.expertCache)
+        else if (w.advanced?.expert_cache) add("--expert-cache", 0)
         return out
     }
     onThinkingChanged: bridge.setSetting("Chat/reflexion", String(thinking))
@@ -88,9 +108,24 @@ Window {
     property int tunedContext: 0
     property string trying: ""
     property var trials: []
+    property var tuneAudit: ({})
+    property var tuneReport: ({})
     function describe(p) {
-        if (p.gpu_layers <= 0) return "Processeur, " + p.threads + " threads"
-        return p.gpu_layers + " couches sur la carte" + (p.cpu_expert_prefix > 0 ? ", experts de " + p.cpu_expert_prefix + " en mémoire" : "") + (p.kv === "f16_cpu" ? ", contexte en mémoire" : "")
+        const a = p.advanced || {}, bits = []
+        bits.push(p.gpu_layers <= 0 ? "CPU" : p.device + " · " + p.gpu_layers + " couches")
+        bits.push(p.threads + " threads")
+        if (p.cpu_expert_prefix > 0) bits.push(p.cpu_expert_prefix + " experts CPU (couches)")
+        if (p.kv === "f16_cpu") bits.push("KV en RAM")
+        if (p.flash_attention === false) bits.push("sans Flash")
+        if (a.draft) bits.push(a.draft.toUpperCase() + (a.draft_tokens ? " ×" + a.draft_tokens : ""))
+        if (a.expert_cache) bits.push(a.expert_cache + " Mio cache experts")
+        if (a.kv_type) bits.push("KV " + a.kv_type)
+        if (a.batch || a.ubatch) bits.push("lots " + (a.batch || 2048) + "/" + (a.ubatch || 512))
+        if (a.batch_threads) bits.push(a.batch_threads + " threads batch")
+        if (a.load_mode) bits.push("chargement " + a.load_mode)
+        if (a.no_op_offload) bits.push("opérations CPU")
+        if (a.cpu_mask) bits.push("affinité physique")
+        return bits.join(" · ")
     }
     // Une ligne par répartition : moyenne des mesures courtes et de la plus longue.
     function ranking() {
@@ -116,6 +151,8 @@ Window {
     }
     // Les mesures et le serveur ne peuvent pas utiliser le moteur en même temps.
     function whenStopped(action) {
+        if (chat.paused && serving) { error = "L’analyse est suspendue. Reprenez-la ou annulez-la avant de changer de moteur."; return }
+        if (bridge.browserBusy) { error = "Une réponse web est en cours."; return }
         if (!serving) return action()
         afterStop = action
         ready = false      // ne plus rien envoyer au modèle qui s'arrête
@@ -123,7 +160,13 @@ Window {
     }
     function refresh() { run("models", ["models", "list"]) }
     function optimize(path, context, deep) {
-        tuned = path; tunedContext = context; trials = []; trying = ""; page = 3
+        if (bridge.browserBusy) return
+        if (chat.paused) { error = "Reprenez ou annulez l’analyse suspendue avant de lancer un réglage."; return }
+        if (bridge.shiko.busy || bridge.shiko.state === "loading") {
+            error = "Attendez la fin de l’opération Shikō avant de mesurer le moteur."
+            return
+        }
+        tuned = path; tunedContext = context; trials = []; trying = ""; tuneAudit = {}; tuneReport = {}; page = 3
         whenStopped(() => run("optimize", ["optimize", "--progress", "--model", path, "--context", String(context),
             "--depth", deep ? "deep" : "quick", "--budget-seconds", "7200"], path))
     }
@@ -140,9 +183,14 @@ Window {
     }
     // Réglage qui couvre ce contexte, au plus juste.
     function profileFor(path, n) { return profiles.filter(p => p.model === path && p.context >= n).sort((a, b) => a.context - b.context || b.id - a.id)[0] || null }
-    function start(path) {
+    function start(path, keepPage) {
+        if (bridge.browserBusy) return
+        if (bridge.shiko.state === "loading") {
+            error = "Attendez la fin du chargement de Shikō."
+            return
+        }
         const n = contextOf(path), p = profileFor(path, n)
-        page = 1
+        if (!keepPage) page = 1
         if (!p) { askTune(path); return }
         remote = false
         const engine = engineArgs(p), mark = engine.join(" ")
@@ -183,14 +231,27 @@ Window {
         onTriggered: bridge.request(win.address, win.token, "/api/status")
     }
     onRemoteChanged: ready = false
-    onClosing: chat.leave()
+    onClosing: { chat.leave(); bridge.stopBrowser() }
 
     Connections {
         target: bridge
+        function onBrowserHistoryChanged(id, deleted) {
+            if (chat.current === id) {
+                if (deleted) chat.clear()
+                else chat.open(id,-1)
+            }
+            chat.refresh()
+        }
+        function onBrowserModelRequested(profile) {
+            if (!profile) { win.whenStopped(() => {}); return }
+            const p = win.profiles.find(p => p.id === profile)
+            if (p) win.start(p.model, true)
+        }
         function onProgress(data) {
             const v = JSON.parse(data)
             if (v.stage === "download") { win.progress = v.received / v.bytes; win.step = win.size(v.received) + " sur " + win.size(v.bytes) }
             else if (v.stage === "verify") { win.progress = -1; win.step = "Vérification du fichier…" }
+            else if (v.stage === "capabilities") { win.tuneAudit = v }
             else if (v.stage === "result") {
                 if (v.decode_tps) win.trials = win.trials.concat([{ label: win.describe(v.parameters), prompt: v.prompt, tps: v.decode_tps }])
             } else {
@@ -218,7 +279,10 @@ Window {
             else if (action === "details") { win.details = v; win.page = 2 }
             else {
                 // La nouvelle répartition remplace celle choisie à la main.
-                if (action === "optimize") win.resetEngine(about, ["layers", "experts", "threads", "kvPlace", "expertCache"])
+                if (action === "optimize") {
+                    win.tuneReport = v
+                    win.resetEngine(about, ["layers","experts","threads","kvPlace","expertCache","draft","flash","kvType","batch","ubatch","batchThreads","loadMode","opOffload","affinity"])
+                }
                 if (action === "optimize" && (win.active === 0 || !win.current || win.current.model === about)) win.active = v.id
                 win.refresh()
             }
@@ -250,6 +314,7 @@ Window {
             anchors { fill: parent; margins: 12 }
             spacing: 10
             S.Button { Layout.fillWidth: true; text: "Nouvelle discussion"; primary: true; onClicked: { search.text = ""; win.page = 1; chat.clear() } }
+            S.Button { Layout.fillWidth: true; text: "Discussion temporaire"; onClicked: { search.text = ""; win.page = 1; chat.clear(true) } }
             S.TextField {
                 id: search
                 Layout.fillWidth: true; placeholder: "Rechercher"
@@ -295,6 +360,7 @@ Window {
                 Layout.fillWidth: true; spacing: 2
                 S.SidebarItem { visible: win.task === "optimize"; icon: "sliders"; label: "Réglage en cours · " + Math.round(Math.max(0, win.progress) * 100) + " %"; selected: win.page === 3; onClicked: win.page = 3 }
                 S.SidebarItem { icon: "grid"; label: "Modèles"; selected: win.page === 0; onClicked: win.page = 0 }
+                S.SidebarItem { icon: "grid"; label: "Mémoire"; selected: win.page === 4; onClicked: { win.page = 4; memories.reload() } }
                 S.SidebarItem { icon: "tool"; label: "Avancé"; selected: win.page === 2; onClicked: win.page = 2 }
             }
         }
@@ -321,6 +387,7 @@ Window {
             ChatPage { id: chat; app: win }
             AdvancedPage { app: win }
             TunePage { app: win }
+            MemoryPage { id: memories; app: win }
         }
     }
 

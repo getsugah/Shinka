@@ -1,5 +1,69 @@
 # Validation
 
+## Budget d’outils
+
+`bash tests/memory-chat.sh` exerce le QML et le bridge natif. Le test couvre un lot de 21 appels en Standard, la pause au 20e, la reprise du dernier appel avec son contexte, la conservation de la réponse partielle et du préréglage, le maintien des validations d’écriture et du niveau d’accès réseau, la boucle, la conclusion sans outils, l’annulation et le plafond à 300. `bash tests/discussions.sh` vérifie également la conservation du réglage lorsqu’un client réécrit les messages.
+
+Sur Kaji avec Qwen2.5 1.5B Instruct Q4_K_M et llama.cpp b13530, `SHINKA_BUDGET_TEST_MODEL=/chemin/model.gguf bash tests/memory-chat.sh` a appelé réellement l’outil de lecture sur un dossier de test, suspendu l’analyse après une étape et restitué le code fictif CERULEAN-731 dans la conclusion sans relancer d’outil. Le GGUF de cet essai a été vérifié et supprimé.
+
+## Shikō · Phase 1
+
+Sur Kaji, llama.cpp b13530, principal stories260K sur RX 6700 XT/Vulkan (contexte 512), résident Qwen2.5 0.5B Instruct Q4_K_M sur CPU (2 threads, contexte 1 024, batch 128, KV Q8). Le test traverse le bridge Qt, mesure les deux processus en parallèle et redémarre le principal avec un contexte de 256. Le même PID résident reste prêt. Décharger Shikō laisse le principal prêt.
+
+| Condition | Principal | Shikō |
+|---|---:|---:|
+| Principal seul | 3 040 tok/s | — |
+| Principal actif, Shikō chargé au repos | 2 483 tok/s | — |
+| Générations simultanées | 2 527 tok/s | 56,3 tok/s |
+| Shikō seul à générer, principal chargé au repos | — | 53,8 tok/s |
+
+Au repos, Shikō occupe 583 Mio de RSS et 0 octet de VRAM observable. Sur l’intervalle d’une seconde, le processus d’inférence n’a accumulé aucun tick CPU. Chargement en 311 ms. Chaque génération principale demande 128 tokens avec les mêmes 11 tokens de prompt en cache. Ces mesures uniques durent environ 42 à 51 ms côté principal ; elles indiquent le coût observé dans ce test, avec une variabilité qui empêche d’isoler une perte reproductible sur des modèles usuels.
+
+Reproduction avec le moteur de test dans `PATH` et ses bibliothèques accessibles : `SHINKA_PRIMARY_TEST_MODEL=/chemin/principal.gguf SHINKA_RESIDENT_TEST_MODEL=/chemin/resident.gguf SHINKA_SHIKO_DEVICE=Vulkan0 bash tests/memory-chat.sh`. Le script utilise le port local 8787 et un espace XDG temporaire. Le GGUF Qwen téléchargé pour cet essai a été vérifié et supprimé ; le modèle de contrôle déjà en cache est conservé.
+
+## Extension de l’autotuner, build llama.cpp 13530
+
+Kaji, essais Quick avec les mêmes limites pour chaque candidat d’un modèle :
+
+| Modèle | Backend / contexte | Génération courte / longue | Prompt | Résultat |
+|---|---|---:|---:|---|
+| stories260K (contrôle dense) | CPU / 512 | 4 879 / 4 294 tok/s | 73 108 tok/s | Le placement de référence reste en tête après l’essai batch/UBatch. Ces valeurs concernent un micro-modèle de test. |
+| Qwen3.6-35B-A3B MTP UD-IQ2_M | Vulkan RX 6700 XT / 1 024 | 48,80 / 50,28 tok/s | 624,99 tok/s | 39 couches GPU, KV f16, spéculation désactivée. Le profil passe le replay de stabilité à 939 tokens de prompt. |
+
+Pour le MoE, la fenêtre allouée est de 1 024, les mesures courtes et longues demandent 128 tokens à température zéro, et le replay indépendant en demande 64. Chargement du gagnant ≈ 8,23 s. Délai médian de première sortie en mesure ≈ 896 ms. Pic RSS ≈ 11,24 Gio, VRAM libre système relevée au minimum ≈ 1,91 Gio. Le premier essai GPU a été arrêté parce que le compteur de placement était masqué dans les journaux. Avec la journalisation de mesure, les placements de référence ont été validés. L’essai MTP a rencontré la limite de l’extrait de journal, et les candidats cache ont été écartés par le filtre de marge VRAM. La vérification du placement a depuis été déplacée avant le décodage et le candidat cache réserve davantage de couches d’experts en RAM. La variante combinée, le taux d’acceptation MTP et les gains du cache restent à confirmer en matériel réel. Le GGUF vérifié et son fragment incomplet ont été supprimés.
+
+Le replay long de 64 tokens a mesuré 27,94 tok/s. Les débits de la table correspondent aux fenêtres de mesure de 128 tokens après chauffe. La suite Rust (35 tests passés, 5 ignorés), Clippy, le contrôle Qt hors écran et le test réel `tests/api.sh` (HTTP, HTTPS et réglages persistés du moteur) passent après les corrections.
+
+## Interface web
+
+Sur Kaji, `node --check ui/browser/app.js` et le test d’intégration Qt avec le GGUF stories déjà disponible ont réussi. Le client de test vérifie les ressources et le QR code, le manifeste et l’icône, le refus des origines et hôtes non admis, les conversations partagées, la lecture de la mémoire, le flux HTTP par fragments, la demande d’interruption et le rechargement du modèle local.
+
+```sh
+export PATH="$HOME/.cache/shinka-test/bin:$PATH"
+export LD_LIBRARY_PATH="$HOME/.cache/shinka-test/bin"
+SHINKA_WEB_TEST_MODEL="$HOME/.cache/shinka-test/stories.gguf" bash tests/memory-chat.sh
+```
+
+Le test utilise le port local 8787 réservé au modèle. Il lance le serveur web sur un port temporaire de boucle locale. Il reste à vérifier le rendu sur iPhone et l’ajout à l’écran d’accueil sur un appareil physique.
+
+## Yume
+
+- `cargo build --locked && PYTHONDONTWRITEBYTECODE=1 python3 tests/yume.py` vérifie le stockage et la reprise avec des sorties contrôlées : plusieurs discussions, faux ordre et fausse provenance, hypothèse et décision, doublon, conflit, oubli, curseur et annulation.
+- `bash tests/memory-chat.sh` charge les QML et vérifie le fonctionnement de la discussion et de la mémoire 0.14 avec la migration. Ce contrôle ne couvre pas la manipulation visuelle du rapport.
+- `PYTHONDONTWRITEBYTECODE=1 python3 tests/yume-live.py` lance llama-server sur la boucle locale et traite deux discussions dans une base isolée. Le GGUF est vérifié puis supprimé. L’essai couvre l’extraction et la validation via le cœur CLI, avec un transport de test indépendant du bridge.
+
+Sur Kaji avec Qwen2.5 1.5B Instruct Q4_K_M, CPU seul, quatre threads et contexte de 4 096 : deux propositions validées, un fait et une préférence. Cycle en 3,89 s après chargement du modèle, 358 tokens d’entrée et 95 de sortie. RSS du serveur après chargement 1 345 092 Kio, pic depuis démarrage 1 397 744 Kio, soit un écart observé d’environ 51 Mio. Aucun offload GPU dans cet essai. La variante 0.5B avec la consigne initiale a retourné deux listes vides. Les mesures ne caractérisent pas la qualité sur des archives de grande taille.
+
+## Mémoire 0.14
+
+`cargo build --locked && python3 tests/memory.py` exerce le vrai binaire dans des répertoires XDG isolés, y compris les conflits, l’oubli, les suggestions, les budgets, la restauration, un SIGKILL en cours d’import et le contrôle d’intégrité SQLite.
+
+`bash tests/memory-chat.sh` charge les QML et le bridge dans deux processus Qt hors écran successifs. Les discussions et SQLite sont réels. Le transport du modèle est remplacé par une capture des messages et des permissions. Le scénario vérifie la mémorisation explicite, le redémarrage, la sélection d’un second profil, le rôle non privilégié d’un souvenir hostile, le mode temporaire et le serveur distant.
+
+Sur Kaji, 100 fiches synthétiques, 50 rappels CLI avec 256 de budget, médiane 3,52 ms et 95e centile 3,74 ms, lancement du binaire debug inclus. Contrôle CPU sur stories260K déjà en cache, même llama.cpp, contexte 512, 96 tokens demandés, trois répétitions par série. Ordre ancien/nouveau/nouveau/ancien : médianes de décodage 6 005 / 6 350 / 6 363 / 6 367 tok/s. Ce contrôle porte sur le chemin benchmark. Le coût de préremplissage des souvenirs à contexte long reste à mesurer.
+
+`python3 tests/memory-live.py` est un essai réseau explicite. Sur Kaji, CPU, contexte 2048, SmolLM2 360M Instruct et Qwen2.5 0.5B Instruct ont reçu séparément la même question après récupération locale depuis une seule base. Les deux ont restitué le code fictif SAPHIR-27. SmolLM2 a repris la phrase complète et Qwen2.5 le code seul. Chaque GGUF Q4_K_M a été vérifié puis supprimé avant le suivant. Cette vérification porte sur un rappel factuel.
+
 ```sh
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings

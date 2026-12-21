@@ -28,6 +28,10 @@ int main(int argc, char **argv) {
   CHECK(d.save("../../x", "", "", "[]").isEmpty() && !d.remove("../../benchmarks") && d.load("../x").isEmpty());
   // Dossier ouvert au modèle : l'écriture libre n'est jamais reprise toute seule.
   CHECK(d.save(a, "Recette", "Qwen", "[]", "/tmp/Notes", 3) == a && d.load(a)["folder"] == "/tmp/Notes" && d.load(a)["access"] == 2);
+  CHECK(d.load(a)["tool_budget"] == 20);
+  CHECK(d.save(a, "Recette", "Qwen", "[]", {}, 0, 100) == a);
+  CHECK(other.load(a)["tool_budget"] == 100);
+  CHECK(d.save(a, "Recette", "Qwen", "[]") == a && d.load(a)["tool_budget"] == 100);
   CHECK(d.remove(b) && d.list("").size() == 1);
   const QFileInfo info(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/shinka/discussions/" + a + ".json");
   CHECK(info.exists() && !(info.permissions() & (QFile::ReadGroup | QFile::ReadOther)));

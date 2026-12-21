@@ -1,3 +1,4 @@
+mod advanced;
 mod benchmark;
 mod catalog;
 mod engine;
@@ -8,8 +9,11 @@ mod monitor;
 mod optimizer;
 mod placement;
 mod profile;
+mod recall;
+mod resident;
 mod server;
 mod storage;
+mod trial_server;
 mod tuning;
 use clap::{Parser, Subcommand};
 use serde_json::{json, Value};
@@ -37,13 +41,17 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
+    /// Mémoire personnelle locale. Une requête JSON sur l'entrée standard.
+    Memory,
     Hardware,
     Models {
         #[command(subcommand)]
         action: Models,
     },
     Status,
-    Serve(server::Options),
+    Serve(Box<server::Options>),
+    /// Modèle résident Shikō, sur socket Unix privé
+    Resident(resident::Options),
     Run {
         #[arg(long)]
         profile: Option<i64>,
@@ -109,7 +117,9 @@ enum Profile {
 fn run(cli: Cli) -> Result<Value> {
     let llama = engine::Llama(cli.engine);
     match cli.action {
-        Action::Serve(opts) => server::serve(llama, opts),
+        Action::Memory => recall::command(),
+        Action::Serve(opts) => server::serve(llama, *opts),
+        Action::Resident(opts) => resident::run(&llama, opts),
         Action::Run {
             profile,
             prompt,

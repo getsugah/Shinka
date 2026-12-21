@@ -39,6 +39,14 @@ pub struct Tuning {
     cpu_experts: Option<u32>,
     #[arg(long,value_parser=clap::value_parser!(u32).range(1..=1024))]
     threads: Option<u32>,
+    #[arg(long,value_parser=clap::value_parser!(u32).range(1..=1024))]
+    batch_threads: Option<u32>,
+    #[arg(long,value_parser=["auto","none","mmap","mlock","mmap+mlock"])]
+    load_mode: Option<String>,
+    #[arg(long,value_parser=["auto","off"])]
+    op_offload: Option<String>,
+    #[arg(long,value_parser=["auto","profile"])]
+    affinity: Option<String>,
 }
 impl Tuning {
     pub fn apply(&self, c: &mut Candidate, model: &Value) -> Result<()> {
@@ -58,56 +66,62 @@ impl Tuning {
         if let Some(flash) = &self.flash {
             c.flash = flash != "off";
         }
-        if self.draft.as_deref() == Some("mtp") && model["mtp"] != true {
+        let a = &mut c.advanced;
+        if self.draft.is_some() {
+            a.draft = self.draft.clone();
+            a.draft_tokens = None;
+        }
+        a.draft_tokens = self.draft_tokens.or(a.draft_tokens);
+        a.expert_cache = self.expert_cache.or(a.expert_cache);
+        a.kv_type = self.kv_type.clone().or(a.kv_type.take());
+        a.ubatch = self.ubatch.or(a.ubatch);
+        a.batch = self.batch.or(a.batch);
+        a.batch_threads = self.batch_threads.or(a.batch_threads);
+        a.load_mode = self.load_mode.clone().or(a.load_mode.take());
+        if let Some(value) = &self.op_offload {
+            a.no_op_offload = value == "off";
+        }
+        if self.affinity.as_deref() == Some("auto")
+            || (self.threads.is_some() && self.affinity.is_none())
+        {
+            a.cpu_mask = None;
+        }
+        if self.flash.as_deref() == Some("off") && self.kv_type.is_none() {
+            a.kv_type = None;
+        }
+        if let Some(n) = a.ubatch.filter(|n| *n > a.batch.unwrap_or(2048)) {
+            a.batch = Some(n);
+        }
+        if a.draft.as_deref() == Some("mtp") && model["mtp"] != true {
             return Err("ce modèle ne contient pas de couche MTP".into());
         }
-        if self.kv() != "f16" && !c.flash {
+        if a.kv_type.as_deref().is_some_and(|kv| kv != "f16") && !c.flash {
             return Err("cache KV quantifié : Flash Attention est nécessaire".into());
         }
-        if self.expert_cache.is_some_and(|n| n > 0) && (c.layers == 0 || c.cpu_experts == 0) {
+        if a.expert_cache.is_some_and(|n| n > 0) && (c.layers == 0 || c.cpu_experts == 0) {
             return Err("cache d’experts : aucun expert en mémoire avec ce réglage".into());
         }
         Ok(())
     }
-    fn kv(&self) -> &str {
-        self.kv_type.as_deref().unwrap_or("f16")
-    }
-    /// Arguments not already covered by the candidate.
-    pub fn args(&self) -> Vec<String> {
-        let mut out: Vec<String> = ["--cache-type-k", self.kv(), "--cache-type-v", self.kv()]
-            .map(String::from)
-            .into();
-        let mut add = |flag: &str, value: String| out.extend([flag.into(), value]);
-        // The engine uses 2048 and 512. A micro-batch larger than the batch would be cut.
-        let batch = self.ubatch.filter(|n| *n > self.batch.unwrap_or(2048));
-        if let Some(n) = batch.or(self.batch) {
-            add("--batch-size", n.to_string());
+    pub fn active_args(&self, c: &Candidate) -> Vec<String> {
+        let mut a = c.advanced.clone();
+        a.kv_type.get_or_insert_with(|| "f16".into());
+        // Keep the old profiles usable on engines without speculative flags.
+        if !a.strict && a.draft.as_deref() == Some("none") {
+            a.draft = None;
         }
-        if let Some(n) = self.ubatch {
-            add("--ubatch-size", n.to_string());
-        }
+        let mut args = a.args();
         if let Some(n) = self.prompt_cache {
-            add("--cache-ram", n.to_string());
+            args.extend(["--cache-ram".into(), n.to_string()]);
         }
-        match self.draft.as_deref() {
-            Some("mtp") => {
-                add("--spec-type", "draft-mtp".into());
-                if let Some(n) = self.draft_tokens {
-                    add("--spec-draft-n-max", n.to_string());
-                }
-            }
-            Some("ngram") => add("--spec-type", "ngram-simple".into()),
-            _ => {}
-        }
-        if let Some(n) = self.expert_cache.filter(|n| *n > 0) {
-            add("--moe-cache-mib", n.to_string());
-        }
-        out
+        args
     }
-    pub fn json(&self) -> Value {
-        json!({"batch":self.batch,"ubatch":self.ubatch,"kv_type":self.kv(),
-            "prompt_cache_mib":self.prompt_cache,"draft":self.draft.as_deref().unwrap_or("none"),
-            "draft_tokens":self.draft_tokens,"expert_cache_mib":self.expert_cache})
+    pub fn json(&self, c: &Candidate) -> Value {
+        let a = &c.advanced;
+        json!({"batch":a.batch,"ubatch":a.ubatch,"kv_type":a.kv_type.as_deref().unwrap_or("f16"),
+            "prompt_cache_mib":self.prompt_cache,"draft":a.draft.as_deref().unwrap_or("none"),
+            "draft_tokens":a.draft_tokens,"expert_cache_mib":a.expert_cache,
+            "batch_threads":a.batch_threads,"load_mode":a.load_mode,"no_op_offload":a.no_op_offload,"cpu_mask":a.cpu_mask})
     }
 }
 
@@ -122,6 +136,7 @@ mod tests {
             cpu_experts: 14,
             cache: Cache::Auto,
             flash: true,
+            advanced: Default::default(),
         }
     }
     #[test]
@@ -129,7 +144,41 @@ mod tests {
         let (mut c, t) = (candidate(), Tuning::default());
         t.apply(&mut c, &json!({})).unwrap();
         assert_eq!(c, candidate());
-        assert_eq!(t.args().join(" "), "--cache-type-k f16 --cache-type-v f16");
+        assert_eq!(
+            t.active_args(&c).join(" "),
+            "--cache-type-k f16 --cache-type-v f16"
+        );
+    }
+    #[test]
+    fn measured_settings_round_trip_and_can_be_overridden() {
+        let mut c = candidate();
+        c.advanced = crate::advanced::Advanced {
+            strict: true,
+            draft: Some("mtp".into()),
+            draft_tokens: Some(2),
+            expert_cache: Some(512),
+            kv_type: Some("q8_0".into()),
+            ..Default::default()
+        };
+        let original = c.advanced.clone();
+        assert_eq!(
+            serde_json::from_value::<crate::advanced::Advanced>(c.json()["advanced"].clone())
+                .unwrap(),
+            original
+        );
+        let defaults = Tuning::default();
+        defaults.apply(&mut c, &json!({"mtp":true})).unwrap();
+        assert_eq!(c.advanced, original);
+        let overrides = Tuning {
+            flash: Some("off".into()),
+            draft: Some("none".into()),
+            expert_cache: Some(0),
+            ..Default::default()
+        };
+        overrides.apply(&mut c, &json!({"mtp":true})).unwrap();
+        let args = overrides.active_args(&c).join(" ");
+        assert!(args.contains("--spec-type none") && args.contains("--cache-type-k f16"));
+        assert!(!args.contains("--spec-draft-n-max") && !args.contains("--moe-cache-mib"));
     }
     #[test]
     fn writes_engine_arguments() {
@@ -146,7 +195,18 @@ mod tests {
         assert!(t.apply(&mut c, &json!({"mtp":false})).is_err());
         t.apply(&mut c, &json!({"mtp":true})).unwrap();
         assert_eq!((c.layers, c.cpu_experts), (42, 20));
-        assert_eq!(t.args().join(" "), "--cache-type-k q8_0 --cache-type-v q8_0 --batch-size 4096 --ubatch-size 4096 --spec-type draft-mtp --spec-draft-n-max 2 --moe-cache-mib 1024");
+        let args = t.active_args(&c).join(" ");
+        for pair in [
+            "--cache-type-k q8_0",
+            "--cache-type-v q8_0",
+            "--batch-size 4096",
+            "--ubatch-size 4096",
+            "--spec-type draft-mtp",
+            "--spec-draft-n-max 2",
+            "--moe-cache-mib 1024",
+        ] {
+            assert!(args.contains(pair), "{args}");
+        }
     }
     #[test]
     fn refuses_impossible_settings() {

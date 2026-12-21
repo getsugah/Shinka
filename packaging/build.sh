@@ -8,7 +8,7 @@ cargo build --release --locked -j4
 v="$(target/release/shinka --version | cut -d' ' -f2)-1"
 archive=${SHINKA_ENGINE_ARCHIVE:-$HOME/.cache/shinka-test/engine.tar.gz}
 echo "5e790cf59389c2a2517f5780059791ac5814e75680c0ab6483dec34d7e330e92  $archive" | sha256sum -c -
-out="$PWD/target/packages"
+out="${SHINKA_PACKAGE_DIR:-$PWD/target/packages}"
 mkdir -p "$out"
 root=$(mktemp -d "$PWD/target/shinka-build.XXXXXXXX")
 tar xf "$archive" -C "$root" --strip-components=1
@@ -21,10 +21,11 @@ install -Dm644 packaging/shinka.service "$root/shinka-server/usr/lib/systemd/use
 ui=$root/shinka
 mkdir -p "$ui/usr/bin" "$ui/usr/share/shinka"
 cp -r ../Sora/ui/Sora "$ui/usr/share/shinka/"
-install -m644 ui/*.qml "$ui/usr/share/shinka/"
+install -m644 ui/*.qml ui/ToolBudget.js "$ui/usr/share/shinka/"
 /usr/lib/qt6/libexec/moc ui/main.cpp -o "$root/main.moc"
 /usr/lib/qt6/libexec/moc -p . ui/web.h -o "$root/moc_web.cpp"
-g++ -std=c++20 -O2 -Wl,-z,relro,-z,now -fstack-protector-strong -I"$root" -Iui ui/main.cpp "$root/moc_web.cpp" -o "$ui/usr/bin/shinka-ui" $(pkg-config --cflags --libs Qt6Quick Qt6Network)
+/usr/lib/qt6/libexec/rcc ui/browser.qrc -o "$root/browser.cpp"
+g++ -std=c++20 -O2 -Wl,-z,relro,-z,now -fstack-protector-strong -I"$root" -Iui ui/main.cpp "$root/moc_web.cpp" "$root/browser.cpp" -o "$ui/usr/bin/shinka-ui" $(pkg-config --cflags --libs Qt6Quick Qt6HttpServer Qt6Svg libqrencode)
 install -Dm644 ui/org.sora.Shinka.desktop "$ui/usr/share/applications/org.sora.Shinka.desktop"
 install -Dm644 ui/org.sora.Shinka.svg "$ui/usr/share/icons/hicolor/scalable/apps/org.sora.Shinka.svg"
 install -Dm644 ui/org.sora.Shinka.metainfo.xml "$ui/usr/share/metainfo/org.sora.Shinka.metainfo.xml"
@@ -49,5 +50,5 @@ CONTROL
 pack shinka-engine 13530-1 'libc6 (>= 2.39), libstdc++6, libgcc-s1, libgomp1, libssl3t64, libvulkan1, libzstd1, zlib1g' 'Shinka private llama.cpp runtime for CPU and Vulkan'
 pack shinka-cli "$v" 'libc6 (>= 2.39), libgcc-s1, shinka-engine (= 13530-1), curl, ca-certificates' 'Shinka local inference, automatic optimization and profile management'
 pack shinka-server "$v" "shinka-cli (= $v)" 'Shinka headless API and optional user service'
-pack shinka "$v" "shinka-server (= $v), libqt6core6t64 (>= 6.8), libqt6gui6, libqt6network6, libqt6qml6, libqt6quick6, libqt6svg6, libstdc++6, libgcc-s1, libc6, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript, qt6-qpa-plugins, qt6-wayland" 'Shinka graphical optimizer and local inference client with Sora UI'
+pack shinka "$v" "shinka-server (= $v), libqt6core6t64 (>= 6.8), libqt6gui6, libqt6network6, libqt6httpserver6 (>= 6.8), libqrencode4, libqt6qml6, libqt6quick6, libqt6svg6, libstdc++6, libgcc-s1, libc6, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript, qt6-qpa-plugins, qt6-wayland" 'Shinka graphical optimizer and local inference client with Sora UI'
 echo "$root" > "$out/staging"
