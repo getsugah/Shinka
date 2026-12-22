@@ -30,6 +30,7 @@ Rectangle {
         contentWidth: availableWidth; clip: true
         ColumnLayout {
             width: parent.width; spacing: 8
+            clip: true
             S.Title { text: "Réglages" }
 
             Section { visible: root.local && !!root.model; text: "Modèle" }

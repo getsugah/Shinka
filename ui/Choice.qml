@@ -17,11 +17,10 @@ RowLayout {
     readonly property var rows: [{ text: origin + " · origine", value: undefined }].concat(options.filter(o => o.text !== origin))
     Layout.fillWidth: true
     spacing: 8
-    S.Caption { text: root.label }
-    Item { Layout.fillWidth: true }
+    S.Caption { text: root.label; Layout.fillWidth: true; Layout.minimumWidth: 40; elide: Text.ElideRight }
     Rectangle {
         id: field
-        implicitWidth: shown.implicitWidth + 16; implicitHeight: 24; radius: S.Theme.radiusControl
+        implicitWidth: shown.implicitWidth + 16; implicitHeight: 24; Layout.maximumWidth: 150; radius: S.Theme.radiusControl
         opacity: root.enabled ? 1 : 0.5
         color: hover.hovered && root.enabled ? S.Theme.hover : S.Theme.control
         border.color: root.changed ? S.Theme.accent : "transparent"
@@ -34,7 +33,7 @@ RowLayout {
         S.FocusRing { }
         S.Label {
             id: shown
-            anchors.centerIn: parent
+            anchors.centerIn: parent; width: Math.min(implicitWidth, field.width - 16); elide: Text.ElideRight
             font.pixelSize: S.Theme.fontSmall
             text: { const o = root.options.find(o => o.value === root.value); return root.changed ? o ? o.text : String(root.value) : root.origin }
         }

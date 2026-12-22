@@ -226,7 +226,7 @@ RowLayout {
     function submit(text, compactedNow) {
         if (!text || answering || !usable) return
         // Juste avant que history() n'ait à écarter des messages.
-        if (!compactedNow && app.compacting && pending() + text.length > app.context * 5 / 4 && compact(text)) { input.clear(); return }
+        if (!compactedNow && app.compacting && (pending() + text.length > app.context * 5 / 4 || used > app.context * 3 / 4) && compact(text)) { input.clear(); return }
         notice = ""; found = -1
         if (!title) title = text.replace(/\s+/g, " ").slice(0, 80)
         add("user", text)

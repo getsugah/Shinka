@@ -1,5 +1,10 @@
 # Historique
 
+## 0.18.1 — 2026-12-22
+
+- Barre de droite : les réglages aux valeurs longues ne débordent plus, la valeur est abrégée.
+- Compactage déclenché dès que le contexte est rempli aux trois quarts, pour laisser la place au résumé.
+
 ## 0.18.0 — 2026-12-21
 
 - Shikō phase 1 : second moteur résident CPU/RAM, réglages, chargement, test et télémétrie indépendants depuis Avancé.
