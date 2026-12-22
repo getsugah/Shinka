@@ -1,5 +1,9 @@
 # Historique
 
+## 0.18.4 — 2026-12-22
+
+- Réglage : le MTP et la Flash Attention étaient rejetés à tort (« placement GPU non confirmé ») car le contrôle ne lisait que la fin du journal du moteur. Il lit maintenant son début.
+
 ## 0.18.3 — 2026-12-22
 
 - Barre de droite élargie à 320 px ; « Budget des outils » devient « Outils ».

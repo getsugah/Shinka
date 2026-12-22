@@ -155,15 +155,24 @@ impl Trial {
         })
     }
     fn log(&self) -> String {
+        self.read_log(false)
+    }
+    /// Start of the log: the offload counters come before MTP and flash attention messages.
+    fn head(&self) -> String {
+        self.read_log(true)
+    }
+    fn read_log(&self, start: bool) -> String {
         // Opening through proc creates an independent offset from the writer.
         use std::os::fd::AsRawFd;
         let Ok(mut f) = File::open(format!("/proc/self/fd/{}", self.log.as_raw_fd())) else {
             return String::new();
         };
         let size = f.metadata().map_or(0, |m| m.len());
-        let _ = f.seek(std::io::SeekFrom::Start(size.saturating_sub(256 * 1024)));
+        let span = if start { 8 << 20 } else { 256 * 1024 };
+        let from = if start { 0 } else { size.saturating_sub(span) };
+        let _ = f.seek(std::io::SeekFrom::Start(from));
         let mut bytes = Vec::new();
-        let _ = f.take(256 * 1024).read_to_end(&mut bytes);
+        let _ = f.take(span).read_to_end(&mut bytes);
         String::from_utf8_lossy(&bytes).into_owned()
     }
     fn check(&mut self, m: &mut Monitor, start: Instant, seconds: u64) -> Result<()> {
@@ -265,7 +274,7 @@ impl Trial {
         self.ready(m, started, r.timeout)?;
         let c = r.tuning.ok_or("placement de mesure absent")?.0;
         // Speculative logging can push startup messages out of the rolling excerpt.
-        let startup = if cold { self.log() } else { String::new() };
+        let startup = if cold { self.head() } else { String::new() };
         if cold && c.layers > 0 && !startup.contains(&format!("offloaded {}/", c.layers)) {
             let observed = startup
                 .lines()
