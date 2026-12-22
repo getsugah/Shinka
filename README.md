@@ -1,6 +1,6 @@
 # Shinka — 進化
 
-Version 0.18.2 expérimentale. Catalogue de modèles, réglage automatique, discussion, mémoire personnelle avec Yume, CLI, serveur de texte, interface Qt 6 avec Sora UI et accès web local.
+Version 0.18.3 expérimentale. Catalogue de modèles, réglage automatique, discussion, mémoire personnelle avec Yume, CLI, serveur de texte, interface Qt 6 avec Sora UI et accès web local.
 
 ## Budget d’outils par discussion
 

@@ -1,5 +1,9 @@
 # Historique
 
+## 0.18.3 — 2026-12-22
+
+- Barre de droite élargie à 320 px ; « Budget des outils » devient « Outils ».
+
 ## 0.18.2 — 2026-12-22
 
 - Barre de droite élargie à 300 px ; la barre de défilement a sa propre place et ne recouvre plus les valeurs.

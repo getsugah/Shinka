@@ -1,5 +1,5 @@
 Name: shinka
-Version: 0.18.2
+Version: 0.18.3
 Release: 1%{?dist}
 Summary: Shinka desktop optimizer and local inference client
 License: LicenseRef-Proprietary AND MIT
