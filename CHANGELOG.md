@@ -1,5 +1,9 @@
 # Historique
 
+## 0.18.2 — 2026-12-22
+
+- Barre de droite élargie à 300 px ; la barre de défilement a sa propre place et ne recouvre plus les valeurs.
+
 ## 0.18.1 — 2026-12-22
 
 - Barre de droite : les réglages aux valeurs longues ne débordent plus, la valeur est abrégée.

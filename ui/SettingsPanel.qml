@@ -26,8 +26,8 @@ Rectangle {
     component Section: S.Label { Layout.topMargin: 10; font.weight: Font.DemiBold }
 
     QQ.ScrollView {
-        anchors { fill: parent; margins: 16 }
-        contentWidth: availableWidth; clip: true
+        anchors { fill: parent; margins: 16; rightMargin: 6 }
+        contentWidth: availableWidth; clip: true; rightPadding: 12
         ColumnLayout {
             width: parent.width; spacing: 8
             clip: true

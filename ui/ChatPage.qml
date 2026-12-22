@@ -811,7 +811,7 @@ RowLayout {
         }
     }
     }
-    SettingsPanel { visible: root.app.panel; Layout.preferredWidth: 268; Layout.fillHeight: true; app: root.app; chat: root }
+    SettingsPanel { visible: root.app.panel; Layout.preferredWidth: 300; Layout.fillHeight: true; app: root.app; chat: root }
 
     QQ.Dialog {
         id: confirm
