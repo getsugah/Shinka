@@ -229,7 +229,9 @@ private:
       return refuse(error, label);
     if (!isText(raw))
       return refuse("ce n'est pas un fichier texte", label);
-    const auto lines = QString::fromUtf8(raw).remove('\r').split('\n');
+    auto lines = QString::fromUtf8(raw).remove('\r').split('\n');
+    if (lines.size() > 1 && lines.last().isEmpty())
+      lines.removeLast();
     start = std::max(1, start);
     if (start > lines.size())
       return refuse(QString("le fichier a %1 lignes").arg(lines.size()), label);
@@ -238,7 +240,8 @@ private:
     for (; i < lines.size(); ++i) {
       if (!out.isEmpty() && out.size() + lines[i].size() > limit)
         break;
-      out += (i >= start ? "\n" : "") + lines[i].left(limit);
+      // Numéro de ligne en tête : le modèle cite des lignes exactes sans les compter.
+      out += (i >= start ? "\n" : "") + QString::number(i + 1) + '\t' + lines[i].left(limit);
     }
     if (i < lines.size())
       out += QString("\n[Suite du fichier : start_line=%1, %2 lignes en tout]").arg(i + 1).arg(lines.size());
@@ -417,7 +420,7 @@ public:
       return list;
     const auto path = arg("string", "Chemin relatif au dossier, par exemple notes/courses.txt");
     list << tool("list_files", "Lister le contenu d'un dossier.", {{"path", arg("string", "Chemin relatif, « . » pour le dossier entier")}}, {"path"})
-         << tool("read_file", "Lire un fichier texte.", {{"path", path}, {"start_line", arg("integer", "Première ligne à lire, 1 par défaut")}}, {"path"})
+         << tool("read_file", "Lire un fichier texte. Chaque ligne commence par son numéro suivi d'une tabulation.", {{"path", path}, {"start_line", arg("integer", "Première ligne à lire, 1 par défaut")}}, {"path"})
          << tool("search_files", "Chercher un mot ou une expression exacte dans les noms et le contenu des fichiers.", {{"text", arg("string", "Texte à chercher")}}, {"text"});
     if (level >= Ask)
       list << tool("write_file", "Créer un fichier texte ou remplacer tout son contenu.", {{"path", path}, {"content", arg("string", "Contenu complet du fichier")}}, {"path", "content"})

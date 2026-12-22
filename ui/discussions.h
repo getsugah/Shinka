@@ -12,10 +12,19 @@
 #include <QUuid>
 #include <QVariantMap>
 #include <algorithm>
+#include <sys/stat.h>
 
 class Discussions {
+  // Chaque enregistrement remplace le fichier : son inode change, même dans la même milliseconde.
+  static QByteArray stamp(const QString &path) {
+    struct stat s {};
+    if (::stat(QFile::encodeName(path).constData(), &s) != 0)
+      return {};
+    return QByteArray::number(qulonglong(s.st_ino)) + ':' + QByteArray::number(qlonglong(s.st_mtim.tv_sec)) + '.' +
+           QByteArray::number(qlonglong(s.st_mtim.tv_nsec)) + ':' + QByteArray::number(qlonglong(s.st_size));
+  }
   struct Entry {
-    QDateTime read;
+    QByteArray read;
     QJsonObject data;
   };
   QHash<QString, Entry> cache;
@@ -45,7 +54,7 @@ class Discussions {
     for (const auto &info : QDir(dir()).entryInfoList({"*.json"}, QDir::Files)) {
       const auto id = info.completeBaseName();
       if (const auto old = cache.constFind(id);
-          old != cache.cend() && old->read == info.lastModified()) {
+          old != cache.cend() && old->read == stamp(info.filePath())) {
         next.insert(id, *old);
         continue;
       }
@@ -54,7 +63,7 @@ class Discussions {
         continue;
       const auto data = QJsonDocument::fromJson(f.readAll()).object();
       if (data["messages"].isArray())
-        next.insert(id, {info.lastModified(), data});
+        next.insert(id, {stamp(info.filePath()), data});
     }
     cache = next;
   }

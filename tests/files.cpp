@@ -23,7 +23,7 @@ int main(int argc, char **argv) {
   for (const auto &bad : {QString("/"), QFileInfo(home).path(), home, home + "/.ssh", home + "/absent", home + "/Notes/maison"})
     CHECK(!f.open(bad, Files::Free).isEmpty() && f.access() == Files::None);
   CHECK(f.open(dir, Files::Read).isEmpty() && f.tools().size() == 3);
-  CHECK(result("read_file", {{"path", "a.txt"}}) == "un\ndeux\ntrois\n" && result("read_file", {{"path", "./a.txt"}, {"start_line", 2}}) == "deux\ntrois\n");
+  CHECK(result("read_file", {{"path", "a.txt"}}) == "1\tun\n2\tdeux\n3\ttrois" && result("read_file", {{"path", "./a.txt"}, {"start_line", 2}}) == "2\tdeux\n3\ttrois");
   // Aucune sortie du dossier.
   for (const auto &bad : {"../secret.txt", "/etc/passwd", "sous/../../secret.txt", "lien.txt", "maison/secret.txt", ".env", "sous/.cache", "tube", "../Notes2/x.txt", "sous", "image.png", "", "~/secret.txt"})
     CHECK(result("read_file", {{"path", bad}}).startsWith("Erreur"));

@@ -665,6 +665,7 @@ RowLayout {
                         font.family: S.Theme.font; font.pixelSize: S.Theme.fontBody + 1
                         onLinkActivated: link => bridge.openLink(link)
                         onLinkHovered: link => root.link = link
+                        TapHandler { acceptedButtons: Qt.RightButton; onTapped: (p, b) => textMenu.show(body, p.position.x, p.position.y, line.text) }
                     }
                     S.Caption {
                         readonly property bool live: line.writing && root.tokens > 1
@@ -750,6 +751,7 @@ RowLayout {
         }
     }
     S.Caption { visible: root.notice !== ""; Layout.fillWidth: true; Layout.maximumWidth: root.column - 32; Layout.alignment: Qt.AlignHCenter; text: root.notice; textFormat: Text.PlainText; color: S.Theme.warning }
+    TextMenu { id: textMenu }
     FolderDialog {
         id: picker
         title: "Dossier ouvert au modèle"
@@ -771,6 +773,7 @@ RowLayout {
                 color: S.Theme.text; selectionColor: S.Theme.selection
                 font.family: S.Theme.font; font.pixelSize: S.Theme.fontBody + 1
                 background: null
+                TapHandler { acceptedButtons: Qt.RightButton; onTapped: (p, b) => textMenu.show(input, p.position.x, p.position.y, "") }
                 Keys.onPressed: e => {
                     if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !(e.modifiers & Qt.ShiftModifier)) { root.send(); e.accepted = true }
                 }

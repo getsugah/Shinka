@@ -1,5 +1,11 @@
 # Historique
 
+## 0.18.5 — 2026-12-22
+
+- Lecture de fichiers : chaque ligne porte son numéro, pour des analyses qui citent des lignes exactes.
+- Discussions : une modification enregistrée deux fois dans la même milliseconde pouvait rester invisible pour l’interface web.
+- Clic droit sur un message ou dans la saisie : copier, copier le message, couper, coller, tout sélectionner.
+
 ## 0.18.4 — 2026-12-22
 
 - Réglage : le MTP et la Flash Attention étaient rejetés à tort (« placement GPU non confirmé ») car le contrôle ne lisait que la fin du journal du moteur. Il lit maintenant son début.
