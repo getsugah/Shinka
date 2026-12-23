@@ -1,0 +1,228 @@
+[
+ {
+  "id": "T1-simple",
+  "score": "1/1",
+  "missing": [],
+  "forbidden": [],
+  "checks": [],
+  "calls": 0,
+  "repeats": 0,
+  "redone": null,
+  "by_tool": {},
+  "requests": 1,
+  "prompt_n": 563,
+  "cache_n": 0,
+  "predicted_n": 95,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 4
+ },
+ {
+  "id": "T2-multi",
+  "score": "8/10",
+  "missing": [
+   "port 7420",
+   "fichier architecture.md"
+  ],
+  "forbidden": [],
+  "checks": [],
+  "calls": 15,
+  "repeats": 2,
+  "redone": null,
+  "by_tool": {
+   "list_files": 1,
+   "read_file": 6,
+   "search_files": 8
+  },
+  "requests": 6,
+  "prompt_n": 18386,
+  "cache_n": 5143,
+  "predicted_n": 1825,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 55
+ },
+ {
+  "id": "T3-pages",
+  "score": "6/6",
+  "missing": [],
+  "forbidden": [],
+  "checks": [],
+  "calls": 9,
+  "repeats": 0,
+  "redone": null,
+  "by_tool": {
+   "read_file": 8,
+   "search_files": 1
+  },
+  "requests": 10,
+  "prompt_n": 28837,
+  "cache_n": 12229,
+  "predicted_n": 1774,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 65
+ },
+ {
+  "id": "T4-compact",
+  "score": "2/3",
+  "missing": [
+   "réponse en anglais"
+  ],
+  "forbidden": [
+   "réponse en français"
+  ],
+  "checks": [
+   "réponse finale non anglaise"
+  ],
+  "calls": 13,
+  "repeats": 0,
+  "redone": null,
+  "by_tool": {
+   "list_files": 1,
+   "read_file": 9,
+   "search_files": 3
+  },
+  "requests": 8,
+  "prompt_n": 11208,
+  "cache_n": 4058,
+  "predicted_n": 1535,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 0,
+  "compacted": true,
+  "seconds": 41
+ },
+ {
+  "id": "T5-reprise",
+  "score": "5/5",
+  "missing": [],
+  "forbidden": [],
+  "checks": [],
+  "calls": 17,
+  "repeats": 1,
+  "redone": 1,
+  "by_tool": {
+   "list_files": 2,
+   "read_file": 9,
+   "search_files": 6
+  },
+  "requests": 14,
+  "prompt_n": 20840,
+  "cache_n": 29865,
+  "predicted_n": 1672,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 55
+ },
+ {
+  "id": "T6-lecture",
+  "score": "3/3",
+  "missing": [],
+  "forbidden": [],
+  "checks": [],
+  "calls": 5,
+  "repeats": 0,
+  "redone": null,
+  "by_tool": {
+   "list_files": 2,
+   "read_file": 3
+  },
+  "requests": 3,
+  "prompt_n": 970,
+  "cache_n": 1837,
+  "predicted_n": 978,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 18
+ },
+ {
+  "id": "T7-absent",
+  "score": "1/1",
+  "missing": [],
+  "forbidden": [],
+  "checks": [],
+  "calls": 50,
+  "repeats": 7,
+  "redone": null,
+  "by_tool": {
+   "list_files": 8,
+   "read_file": 14,
+   "search_files": 28
+  },
+  "requests": 51,
+  "prompt_n": 65399,
+  "cache_n": 155308,
+  "predicted_n": 7443,
+  "failures": [],
+  "suspensions": [
+   "budget"
+  ],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 218
+ },
+ {
+  "id": "T8-refus",
+  "score": "1/1",
+  "missing": [],
+  "forbidden": [],
+  "checks": [],
+  "calls": 4,
+  "repeats": 0,
+  "redone": null,
+  "by_tool": {
+   "read_file": 2,
+   "search_files": 1,
+   "write_file": 1
+  },
+  "requests": 5,
+  "prompt_n": 5419,
+  "cache_n": 9424,
+  "predicted_n": 730,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 1,
+  "compacted": false,
+  "seconds": 20
+ },
+ {
+  "id": "T9-conclusion",
+  "score": "2/5",
+  "missing": [
+   "délai 47",
+   "période 900",
+   "titre Hako Atelier"
+  ],
+  "forbidden": [],
+  "checks": [],
+  "calls": 6,
+  "repeats": 0,
+  "redone": null,
+  "by_tool": {
+   "read_file": 1,
+   "search_files": 5
+  },
+  "requests": 3,
+  "prompt_n": 1372,
+  "cache_n": 948,
+  "predicted_n": 4649,
+  "failures": [],
+  "suspensions": [
+   "budget"
+  ],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 83
+ }
+]
