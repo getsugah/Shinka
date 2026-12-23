@@ -1,0 +1,246 @@
+{
+    "context": 16384,
+    "label": "étape 4",
+    "model": "gpt-oss-20b-MXFP4.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"path\": \".\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"src\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"token\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\": \"max_retries\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\": \"retries\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\": \"database\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\": \"interval\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\": \"period\"}",
+                    "name": "search_files"
+                }
+            ],
+            "calls_before_interrupt": 3,
+            "compacted": false,
+            "id": "T5-reprise",
+            "ms": 8646,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2872,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 2222,
+                    "ok": true,
+                    "predicted_ms": 854.996,
+                    "predicted_n": 38,
+                    "prompt_ms": 1361.194,
+                    "prompt_n": 632,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:33:10.636",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3297,
+                    "cache_n": 652,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 675,
+                    "ok": true,
+                    "predicted_ms": 462.624,
+                    "predicted_n": 39,
+                    "prompt_ms": 207.847,
+                    "prompt_n": 68,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:33:11.317",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3774,
+                    "cache_n": 741,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 6,
+                    "ms": 490,
+                    "ok": true,
+                    "predicted_ms": 268.858,
+                    "predicted_n": 26,
+                    "prompt_ms": 216.207,
+                    "prompt_n": 82,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:33:11.812",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4184,
+                    "cache_n": 834,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 9,
+                    "ms": 1075,
+                    "ok": true,
+                    "predicted_ms": 507.815,
+                    "predicted_n": 41,
+                    "prompt_ms": 561.907,
+                    "prompt_n": 60,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:33:12.905",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4559,
+                    "cache_n": 916,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 11,
+                    "ms": 583,
+                    "ok": true,
+                    "predicted_ms": 372.531,
+                    "predicted_n": 29,
+                    "prompt_ms": 204.678,
+                    "prompt_n": 37,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:33:13.495",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4915,
+                    "cache_n": 964,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 13,
+                    "ms": 584,
+                    "ok": true,
+                    "predicted_ms": 368.952,
+                    "predicted_n": 28,
+                    "prompt_ms": 208.651,
+                    "prompt_n": 52,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:33:14.085",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 5295,
+                    "cache_n": 1027,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 15,
+                    "ms": 562,
+                    "ok": true,
+                    "predicted_ms": 345.675,
+                    "predicted_n": 26,
+                    "prompt_ms": 209.552,
+                    "prompt_n": 55,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:33:14.656",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 5621,
+                    "cache_n": 1093,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 17,
+                    "ms": 546,
+                    "ok": true,
+                    "predicted_ms": 359.478,
+                    "predicted_n": 29,
+                    "prompt_ms": 180.246,
+                    "prompt_n": 35,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:33:15.210",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 5986,
+                    "cache_n": 1138,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 19,
+                    "ms": 1831,
+                    "ok": true,
+                    "predicted_ms": 1625.927,
+                    "predicted_n": 153,
+                    "prompt_ms": 197.327,
+                    "prompt_n": 52,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:33:17.048",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "",
+                    "notice": "Flux de génération interrompu : coupure simulée L'analyse peut reprendre là où elle s'est arrêtée : envoyez un message, par exemple « continue ».",
+                    "prompt": "Dans le projet Hako, trouve la durée de validité d'un jeton, le nombre de tentatives réseau, le nom de la base de données et la période du planificateur. Indique le fichier de chaque valeur."
+                },
+                {
+                    "answer": "| Valeur recherchée | Valeur | Fichier correspondant |\n|-------------------|--------|-----------------------|\n| Durée de validité d’un jeton | 36 heures | `src/auth.rs` (ligne 5) |\n| Nombre de tentatives réseau | 5 | `src/network.rs` (ligne 6) |\n| Nom de la base de données | `hako-archive.db` | `src/storage.rs` (ligne 7) |\n| Période du planificateur | 900 secondes | `src/scheduler.rs` (ligne 5) |\n\nCes constantes sont définies en haut de chaque fichier source respectif.",
+                    "notice": "",
+                    "prompt": "Continue la tâche."
+                }
+            ]
+        }
+    ],
+    "seed": "3"
+}

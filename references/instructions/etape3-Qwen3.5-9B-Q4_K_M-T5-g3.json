@@ -1,0 +1,282 @@
+{
+    "context": 16384,
+    "label": "étapes 2+3",
+    "model": "Qwen3.5-9B-Q4_K_M.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\".\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"jeton\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"tentative\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"base de données\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"planificateur\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"T5-reprise\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"Hako\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"config/hako.toml\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/auth.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/network.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\"}",
+                    "name": "read_file"
+                }
+            ],
+            "calls_before_interrupt": 5,
+            "compacted": false,
+            "id": "T5-reprise",
+            "ms": 52981,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2872,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 5310,
+                    "ok": true,
+                    "predicted_ms": 3016.54,
+                    "predicted_n": 130,
+                    "prompt_ms": 2288.046,
+                    "prompt_n": 884,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:51:53.725",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3703,
+                    "cache_n": 1013,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 4190,
+                    "ok": true,
+                    "predicted_ms": 4007.906,
+                    "predicted_n": 232,
+                    "prompt_ms": 178.019,
+                    "prompt_n": 60,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:51:57.921",
+                    "tool_calls": 4,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 2895,
+                    "cache_n": 827,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 2461,
+                    "ok": true,
+                    "predicted_ms": 2269.515,
+                    "predicted_n": 132,
+                    "prompt_ms": 188.24,
+                    "prompt_n": 62,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:52:00.418",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3643,
+                    "cache_n": 1020,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 1387,
+                    "ok": true,
+                    "predicted_ms": 1214.826,
+                    "predicted_n": 71,
+                    "prompt_ms": 168.828,
+                    "prompt_n": 22,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:52:01.812",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4799,
+                    "cache_n": 1112,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 6,
+                    "ms": 2651,
+                    "ok": true,
+                    "predicted_ms": 2303.418,
+                    "predicted_n": 133,
+                    "prompt_ms": 343.842,
+                    "prompt_n": 216,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:52:04.470",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 5604,
+                    "cache_n": 1460,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 8,
+                    "ms": 1095,
+                    "ok": true,
+                    "predicted_ms": 912.436,
+                    "predicted_n": 53,
+                    "prompt_ms": 177.976,
+                    "prompt_n": 41,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:52:05.570",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 19040,
+                    "cache_n": 1553,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 10,
+                    "ms": 7616,
+                    "ok": true,
+                    "predicted_ms": 2524.85,
+                    "predicted_n": 141,
+                    "prompt_ms": 5037.875,
+                    "prompt_n": 4398,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:52:13.192",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 19408,
+                    "cache_n": 1112,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 12,
+                    "ms": 7279,
+                    "ok": true,
+                    "predicted_ms": 1588.29,
+                    "predicted_n": 89,
+                    "prompt_ms": 5538.468,
+                    "prompt_n": 4850,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:52:20.478",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 20218,
+                    "cache_n": 1112,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 14,
+                    "ms": 7487,
+                    "ok": true,
+                    "predicted_ms": 1701.394,
+                    "predicted_n": 95,
+                    "prompt_ms": 5719.945,
+                    "prompt_n": 5008,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:52:27.973",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 20984,
+                    "cache_n": 1112,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 16,
+                    "ms": 13401,
+                    "ok": true,
+                    "predicted_ms": 7293.376,
+                    "predicted_n": 404,
+                    "prompt_ms": 5998.064,
+                    "prompt_n": 5226,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:52:41.381",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "",
+                    "notice": "Flux de génération interrompu : coupure simulée",
+                    "prompt": "Dans le projet Hako, trouve la durée de validité d'un jeton, le nombre de tentatives réseau, le nom de la base de données et la période du planificateur. Indique le fichier de chaque valeur."
+                },
+                {
+                    "answer": "## Résultats trouvés pour le projet Hako\n\nVoici les informations demandées avec le fichier de chaque valeur :\n\n| Paramètre | Valeur | Fichier |\n|-----------|--------|---------|\n| Durée de validité d'un jeton | **36 heures** (TOKEN_VALIDITY_HOURS) | `src/auth.rs` (ligne 5) |\n| Nombre de tentatives réseau | **5** (RETRIES) | `src/network.rs` (ligne 6) |\n| Nom de la base de données | **hako-archive.db** (DATABASE) | `src/storage.rs` (ligne 7) |\n| Période du planificateur | **900 secondes** (PERIOD_SECONDS) | `src/scheduler.rs` (ligne 5) |\n\n---\n\n**Sources vérifiées :**\n- ✅ `src/auth.rs` — Durée de validité du token\n- ✅ `src/network.rs` — Nombre de tentatives réseau\n- ✅ `src/storage.rs` — Nom de la base de données\n- ✅ `src/scheduler.rs` — Période du planificateur",
+                    "notice": "",
+                    "prompt": "Continue la tâche."
+                }
+            ]
+        }
+    ],
+    "seed": "3"
+}

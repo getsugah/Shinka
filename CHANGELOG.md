@@ -1,5 +1,27 @@
 # Historique
 
+## 0.20.0 — 2026-12-23
+
+- Consignes : identité, permissions, méthode et Internet réécrites dans `Instructions.js` ; une lecture seule n'empêche plus de lire ; un refus n'arrête plus le reste de la demande ; descriptions de pagination des outils précisées.
+- Contexte : un résultat abrégé garde sa pagination et la quantité retirée ; les messages antérieurs de l'utilisateur et ses contraintes restent quand les tours précédents partent ; réduction stable par paliers pour le cache du moteur.
+- Conclusion forcée : liste de tous les appels effectués, un résultat par source avec une place partagée, et une réponse qui distingue vérifié, incertain et non examiné.
+- Reprise : après une erreur de génération pendant une analyse, le message suivant reprend la mission avec ses résultats, son budget et ses refus, sans relancer d'outil.
+- Compactage : les messages de l'utilisateur antérieurs au résumé restent tels quels, et le résumé commence par ses consignes durables.
+- Modes : la même identité (date, langue, données qui ne sont pas des consignes) en mode personnel, sans outils, avec un serveur distant et dans le chat web, qui tient aussi compte du résumé de compactage. Le mode personnel reste sans outils.
+- Tests : banc de missions de référence (`tests/missions.py`), trace des compteurs du moteur avec `SHINKA_TRACE`, contrôles de projection, de reprise et de stabilité du préfixe.
+
+## 0.19.1 — 2026-12-22
+
+- Serveur : une réponse en cours peut se terminer après l’échéance de la connexion HTTP réutilisable.
+- Discussion Qt : meilleur diagnostic des flux interrompus, retransmission des journaux du moteur et correction de la mise en forme Markdown différée.
+- Modèles : téléchargement depuis un lien direct vers un fichier GGUF, avec suivi du transfert, annulation et inscription dans les modèles installés.
+
+## 0.19.0 — 2026-12-22
+
+- Discussion Qt : séparation de la présentation, de la session et des calculs de contexte, avec un contrôle automatisé de la reprise après compactage.
+- Pont Qt : séparation du transport d’inférence, des accès aux outils, du web, de la mémoire, de Yume et des ressources de Shikō en unités de compilation dédiées.
+- Interface Qt, réglages d’inférence et formats de profils, de discussions et de mémoire conservés.
+
 ## 0.18.5 — 2026-12-22
 
 - Lecture de fichiers : chaque ligne porte son numéro, pour des analyses qui citent des lignes exactes.

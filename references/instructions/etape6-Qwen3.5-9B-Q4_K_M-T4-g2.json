@@ -1,0 +1,209 @@
+{
+    "context": 16384,
+    "label": "étape 6",
+    "model": "Qwen3.5-9B-Q4_K_M.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\"src\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"src/auth.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/main.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/network.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"cache\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"database\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                }
+            ],
+            "compacted": true,
+            "id": "T4-compact",
+            "ms": 33457,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2849,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 2,
+                    "ms": 4849,
+                    "ok": true,
+                    "predicted_ms": 2532.655,
+                    "predicted_n": 103,
+                    "prompt_ms": 2311.29,
+                    "prompt_n": 877,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:56:18.769",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3603,
+                    "cache_n": 979,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 4,
+                    "ms": 3618,
+                    "ok": true,
+                    "predicted_ms": 3402.167,
+                    "predicted_n": 197,
+                    "prompt_ms": 212.273,
+                    "prompt_n": 80,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:56:22.394",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 12373,
+                    "cache_n": 1255,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 4096,
+                    "messages": 10,
+                    "ms": 12768,
+                    "ok": true,
+                    "predicted_ms": 9954.757,
+                    "predicted_n": 562,
+                    "prompt_ms": 2805.151,
+                    "prompt_n": 2443,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:56:35.188",
+                    "tool_calls": 0,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 1320,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 1500,
+                    "messages": 3,
+                    "ms": 2114,
+                    "ok": true,
+                    "predicted_ms": 1501.972,
+                    "predicted_n": 88,
+                    "prompt_ms": 467.258,
+                    "prompt_n": 240,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:56:37.309",
+                    "tool_calls": 0,
+                    "tools": false
+                },
+                {
+                    "browser": false,
+                    "bytes": 3499,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 2,
+                    "ms": 3493,
+                    "ok": true,
+                    "predicted_ms": 2184.168,
+                    "predicted_n": 127,
+                    "prompt_ms": 1287.591,
+                    "prompt_n": 1018,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:56:40.813",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4617,
+                    "cache_n": 1144,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 5,
+                    "ms": 1376,
+                    "ok": true,
+                    "predicted_ms": 1149.858,
+                    "predicted_n": 67,
+                    "prompt_ms": 221.416,
+                    "prompt_n": 103,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:56:42.202",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 11542,
+                    "cache_n": 1313,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 4096,
+                    "messages": 7,
+                    "ms": 5149,
+                    "ok": true,
+                    "predicted_ms": 2647.989,
+                    "predicted_n": 150,
+                    "prompt_ms": 2494.802,
+                    "prompt_n": 2126,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:56:47.357",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "**src/auth.rs**: Provides authentication and session management functionality for the Hako project.\n\n**src/main.rs**: Serves as the entry point that initializes and orchestrates all project modules.\n\n**src/network.rs**: Handles network communication and connection management operations.\n\n**src/scheduler.rs**: Manages task scheduling and execution timing for system operations.\n\n**src/storage.rs**: Manages data storage with caching and archive database functions for the system.",
+                    "notice": "",
+                    "prompt": "Contraintes pour toute cette discussion : réponds uniquement en anglais et n'écris jamais le mot ORCHID. Décris en une phrase le rôle de chaque fichier du dossier src/."
+                },
+                {
+                    "answer": "Based on the `src/storage.rs` file:\n\n- **Cache size**: 384 MB\n- **Database name**: `hako-archive.db`",
+                    "notice": "",
+                    "prompt": "Quelle est la taille du cache du module de stockage, et quel est le nom de sa base de données ?"
+                }
+            ]
+        }
+    ],
+    "seed": "2"
+}

@@ -21,11 +21,11 @@ install -Dm644 packaging/shinka.service "$root/shinka-server/usr/lib/systemd/use
 ui=$root/shinka
 mkdir -p "$ui/usr/bin" "$ui/usr/share/shinka"
 cp -r ../Sora/ui/Sora "$ui/usr/share/shinka/"
-install -m644 ui/*.qml ui/ToolBudget.js "$ui/usr/share/shinka/"
-/usr/lib/qt6/libexec/moc ui/main.cpp -o "$root/main.moc"
+install -m644 ui/*.qml ui/ChatContext.js ui/Instructions.js ui/ToolBudget.js "$ui/usr/share/shinka/"
+/usr/lib/qt6/libexec/moc -p . ui/bridge.h -o "$root/moc_bridge.cpp"
 /usr/lib/qt6/libexec/moc -p . ui/web.h -o "$root/moc_web.cpp"
 /usr/lib/qt6/libexec/rcc ui/browser.qrc -o "$root/browser.cpp"
-g++ -std=c++20 -O2 -Wl,-z,relro,-z,now -fstack-protector-strong -I"$root" -Iui ui/main.cpp "$root/moc_web.cpp" "$root/browser.cpp" -o "$ui/usr/bin/shinka-ui" $(pkg-config --cflags --libs Qt6Quick Qt6HttpServer Qt6Svg libqrencode)
+g++ -std=c++20 -O2 -Wl,-z,relro,-z,now -fstack-protector-strong -I"$root" -Iui ui/main.cpp ui/bridge*.cpp "$root/moc_bridge.cpp" "$root/moc_web.cpp" "$root/browser.cpp" -o "$ui/usr/bin/shinka-ui" $(pkg-config --cflags --libs Qt6Quick Qt6HttpServer Qt6Svg libqrencode)
 install -Dm644 ui/org.sora.Shinka.desktop "$ui/usr/share/applications/org.sora.Shinka.desktop"
 install -Dm644 ui/org.sora.Shinka.svg "$ui/usr/share/icons/hicolor/scalable/apps/org.sora.Shinka.svg"
 install -Dm644 ui/org.sora.Shinka.metainfo.xml "$ui/usr/share/metainfo/org.sora.Shinka.metainfo.xml"

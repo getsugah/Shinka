@@ -1,0 +1,120 @@
+{
+    "context": 16384,
+    "label": "étape 6 marqueur",
+    "model": "Qwen3.5-9B-Q4_K_M.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\"rapport.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":73}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":141}",
+                    "name": "read_file"
+                }
+            ],
+            "compacted": false,
+            "id": "T3-pages",
+            "ms": 26204,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2768,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 4314,
+                    "ok": true,
+                    "predicted_ms": 2051.383,
+                    "predicted_n": 75,
+                    "prompt_ms": 2258.135,
+                    "prompt_n": 855,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:10:35.722",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 16035,
+                    "cache_n": 929,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 5667,
+                    "ok": true,
+                    "predicted_ms": 2679.139,
+                    "predicted_n": 152,
+                    "prompt_ms": 2980.321,
+                    "prompt_n": 2584,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:10:41.396",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 17072,
+                    "cache_n": 851,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 6,
+                    "ms": 4864,
+                    "ok": true,
+                    "predicted_ms": 1424.072,
+                    "predicted_n": 81,
+                    "prompt_ms": 3316.151,
+                    "prompt_n": 2939,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:10:46.267",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 27693,
+                    "cache_n": 3870,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 8,
+                    "ms": 11325,
+                    "ok": true,
+                    "predicted_ms": 8770.657,
+                    "predicted_n": 488,
+                    "prompt_ms": 2544.522,
+                    "prompt_n": 2114,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:10:57.600",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "Voici les conclusions de chacune des six sections de **rapport.md** :\n\n| Section | Conclusion |\n|---------|------------|\n| **Approvisionnement** | Les points ouverts seront repris lors de la prochaine réunion de suivi. |\n| **Matériaux** | Les points ouverts seront repris lors de la prochaine réunion de suivi. |\n| **Planning** | Les livraisons auront lieu le mardi, jamais en fin de semaine. |\n| **Formation** | Chaque nouvel arrivant suivra un tutorat de six semaines. |\n| **Sécurité** | L'accès à l'entrepôt passera par un badge à double validation. |\n| **Budget** | L'enveloppe annuelle est plafonnée à 84 000 euros. |",
+                    "notice": "",
+                    "prompt": "Pour chacune des six sections de rapport.md, donne en une phrase la conclusion de la section."
+                }
+            ]
+        }
+    ],
+    "seed": "2"
+}

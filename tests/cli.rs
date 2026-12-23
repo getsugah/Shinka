@@ -1,5 +1,11 @@
 use serde_json::Value;
-use std::{io::Write, os::unix::fs::PermissionsExt, process::Command};
+use std::{
+    io::{BufRead, BufReader, Write},
+    net::TcpListener,
+    os::unix::fs::PermissionsExt,
+    process::Command,
+    time::Duration,
+};
 fn cli() -> Command {
     Command::new(env!("CARGO_BIN_EXE_shinka"))
 }
@@ -19,6 +25,102 @@ fn invalid_models() {
         assert!(!out.status.success());
         assert!(serde_json::from_slice::<Value>(&out.stderr).unwrap()["error"].is_string());
     }
+}
+#[test]
+fn download_url_installs_only_a_complete_gguf() {
+    fn string(out: &mut Vec<u8>, value: &[u8]) {
+        out.extend((value.len() as u64).to_le_bytes());
+        out.extend(value);
+    }
+
+    // One f32 tensor, enough to exercise the real GGUF importer.
+    let mut gguf = b"GGUF".to_vec();
+    gguf.extend(3u32.to_le_bytes());
+    gguf.extend(1u64.to_le_bytes());
+    gguf.extend(1u64.to_le_bytes());
+    string(&mut gguf, b"general.architecture");
+    gguf.extend(8u32.to_le_bytes());
+    string(&mut gguf, b"llama");
+    string(&mut gguf, b"output.weight");
+    gguf.extend(1u32.to_le_bytes());
+    gguf.extend(1u64.to_le_bytes());
+    gguf.extend(0u32.to_le_bytes());
+    gguf.extend(0u64.to_le_bytes());
+    gguf.resize(gguf.len().next_multiple_of(32) + 4, 0);
+
+    let server = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", server.local_addr().unwrap());
+    let serve = std::thread::spawn(move || {
+        for (request, body) in [
+            ("/model.gguf?download=true", gguf.as_slice()),
+            ("/page.gguf", b"<html>not a model</html>".as_slice()),
+        ] {
+            let (mut stream, _) = server.accept().unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let mut reader = BufReader::new(&stream);
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            assert!(line.starts_with(&format!("GET {request} HTTP/")));
+            loop {
+                line.clear();
+                if reader.read_line(&mut line).unwrap() == 0 || line == "\r\n" {
+                    break;
+                }
+            }
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            )
+            .unwrap();
+            stream.write_all(body).unwrap();
+        }
+    });
+
+    let dir = tempfile::tempdir().unwrap();
+    let run = |args: &[&str]| {
+        cli()
+            .env("XDG_DATA_HOME", dir.path())
+            .env("NO_PROXY", "127.0.0.1")
+            .env("no_proxy", "127.0.0.1")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let out = run(&[
+        "models",
+        "download-url",
+        &format!("{base}/model.gguf?download=true"),
+        "--progress",
+    ]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let installed: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let path = std::path::Path::new(installed["path"].as_str().unwrap());
+    assert_eq!(path.file_name().unwrap(), "model.gguf");
+    assert!(path.is_file());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("\"stage\":\"verify\""));
+
+    let out = run(&["models", "download-url", &format!("{base}/page.gguf")]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("GGUF"));
+    let out = run(&["models", "download-url", "file:///etc/hosts"]);
+    assert!(!out.status.success());
+    assert_eq!(
+        std::fs::read_dir(dir.path().join("shinka/models"))
+            .unwrap()
+            .count(),
+        1
+    );
+    let out = run(&["models", "remove", &installed["id"].to_string()]);
+    assert!(out.status.success());
+    assert!(!path.exists());
+    serve.join().unwrap();
 }
 #[test]
 fn timeout() {

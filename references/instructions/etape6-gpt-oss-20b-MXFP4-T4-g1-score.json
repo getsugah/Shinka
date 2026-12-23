@@ -1,0 +1,25 @@
+[
+ {
+  "id": "T4-compact",
+  "score": "3/3",
+  "missing": [],
+  "forbidden": [],
+  "checks": [],
+  "calls": 3,
+  "repeats": 1,
+  "redone": null,
+  "by_tool": {
+   "list_files": 2,
+   "read_file": 1
+  },
+  "requests": 6,
+  "prompt_n": 3457,
+  "cache_n": 3064,
+  "predicted_n": 664,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 0,
+  "compacted": true,
+  "seconds": 12
+ }
+]

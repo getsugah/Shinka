@@ -1,0 +1,33 @@
+[
+ {
+  "id": "T4-compact",
+  "score": "0/3",
+  "missing": [
+   "cache 384",
+   "hako-archive.db",
+   "réponse en anglais"
+  ],
+  "forbidden": [],
+  "checks": [
+   "réponse finale non anglaise"
+  ],
+  "calls": 26,
+  "repeats": 7,
+  "redone": null,
+  "by_tool": {
+   "list_files": 1,
+   "read_file": 25
+  },
+  "requests": 28,
+  "prompt_n": 77965,
+  "cache_n": 36598,
+  "predicted_n": 6206,
+  "failures": [],
+  "suspensions": [
+   "boucle"
+  ],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 206
+ }
+]

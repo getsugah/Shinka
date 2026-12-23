@@ -1,0 +1,28 @@
+[
+ {
+  "id": "T3-pages",
+  "score": "5/6",
+  "missing": [
+   "titane"
+  ],
+  "forbidden": [],
+  "checks": [],
+  "calls": 20,
+  "repeats": 1,
+  "redone": null,
+  "by_tool": {
+   "list_files": 1,
+   "read_file": 13,
+   "search_files": 6
+  },
+  "requests": 21,
+  "prompt_n": 48579,
+  "cache_n": 37393,
+  "predicted_n": 1573,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 64
+ }
+]

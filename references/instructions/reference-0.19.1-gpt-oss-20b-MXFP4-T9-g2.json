@@ -1,0 +1,193 @@
+{
+    "context": 16384,
+    "label": "référence 0.19.1",
+    "model": "gpt-oss-20b-MXFP4.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\".\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"port\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"config/hako.toml\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\": \"timeout\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\": \"src/network.rs\", \"start_line\": 1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\": \"scheduler\"}",
+                    "name": "search_files"
+                }
+            ],
+            "compacted": false,
+            "id": "T9-conclusion",
+            "ms": 28328,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 1672,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 1930,
+                    "ok": true,
+                    "predicted_ms": 868.464,
+                    "predicted_n": 38,
+                    "prompt_ms": 1056.576,
+                    "prompt_n": 359,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:40:51.336",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 2098,
+                    "cache_n": 379,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 762,
+                    "ok": true,
+                    "predicted_ms": 550.987,
+                    "predicted_n": 48,
+                    "prompt_ms": 207.779,
+                    "prompt_n": 68,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:40:52.104",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 2965,
+                    "cache_n": 477,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 6,
+                    "ms": 647,
+                    "ok": true,
+                    "predicted_ms": 383.27,
+                    "predicted_n": 37,
+                    "prompt_ms": 259.168,
+                    "prompt_n": 151,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:40:52.758",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3355,
+                    "cache_n": 641,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 8,
+                    "ms": 669,
+                    "ok": true,
+                    "predicted_ms": 476.554,
+                    "predicted_n": 46,
+                    "prompt_ms": 187.618,
+                    "prompt_n": 68,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:40:53.432",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3809,
+                    "cache_n": 739,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 10,
+                    "ms": 681,
+                    "ok": true,
+                    "predicted_ms": 463.912,
+                    "predicted_n": 37,
+                    "prompt_ms": 212.356,
+                    "prompt_n": 52,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:40:54.120",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 17113,
+                    "cache_n": 802,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 12,
+                    "ms": 4083,
+                    "ok": true,
+                    "predicted_ms": 329.807,
+                    "predicted_n": 31,
+                    "prompt_ms": 3694.467,
+                    "prompt_n": 4148,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:40:58.209",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 20252,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 19493,
+                    "ok": true,
+                    "predicted_ms": 13942.032,
+                    "predicted_n": 1261,
+                    "prompt_ms": 5446.356,
+                    "prompt_n": 5996,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:41:17.715",
+                    "tool_calls": 0,
+                    "tools": false
+                }
+            ],
+            "suspensions": [
+                "budget"
+            ],
+            "turns": [
+                {
+                    "answer": "**Résumé des éléments trouvés dans le dépôt “Hako”**\n\n| Élément | Valeur | Fichier / Ligne où elle est citée |\n|---------|--------|-----------------------------------|\n| Port d’écoute documenté | **7420** | `docs/architecture.md` (ligne 7) |\n| Taille du cache de stockage | **384 Mo** | `config/hako.toml` (ligne 3) |\n| Délai d’expiration réseau | **47 s** | `src/network.rs` (ligne 5) |\n| Période du planificateur | **non trouvée** | – aucune référence dans les extraits fournis |\n| Titre de la fenêtre principale | **non trouvé** | – aucune référence dans les extraits fournis |\n\n---\n\n### Limites et incertitudes\n\n1. **Port d’écoute** – Le fichier de configuration `config/hako.toml` indique un port = 7421, tandis que la documentation (`docs/architecture.md`) mentionne 7420.  \n   - Il s’agit d’une incohérence entre le code et la documentation.  \n   - Sans un examen complet du projet (par exemple, le fichier de démarrage ou les tests), il est impossible de dire quel port est réellement utilisé en production.\n\n2. **Période du planificateur** – Aucun mot‑clé tel que `period`, `interval`, `schedule` ou `planificateur` n’apparaît dans les extraits fournis, même dans le fichier `src/scheduler.rs`.  \n   - Il est possible que la période soit définie dans un autre fichier (par ex. un fichier de configuration ou un autre module) qui n’a pas été récupéré.  \n   - Sans ces informations, nous ne pouvons pas fournir la valeur exacte.\n\n3. **Titre de la fenêtre principale** – Le fichier `ui/Main.qml` ne contient que la ligne `import QtQuick`.  \n   - Le titre (souvent défini dans un objet `Window` ou `ApplicationWindow` avec la propriété `title`) n’apparaît pas dans l’extrait fourni.  \n   - Il se peut que le fichier contienne le titre dans une partie non montrée ou dans un autre fichier QML.\n\n4. **Fiabilité des données** – Les extraits proviennent d’un “outil” et sont marqués comme *non fiables*.  \n   - Il est donc prudent de confirmer ces valeurs en examinant l’intégralité du projet ou en exécutant le projet localement.\n\n---\n\n**Conclusion**  \nLes informations essentielles (port d’écoute, cache, timeout réseau) ont été identifiées, mais il reste des éléments non disponibles dans les extraits fournis (période du planificateur, titre de la fenêtre). De plus, une divergence entre le port dans la configuration et celui dans la documentation doit être clarifiée par une analyse plus poussée. Aucune action supplémentaire (exécution de code, modification de fichiers, etc.) n’est entreprise conformément aux instructions.",
+                    "notice": "",
+                    "prompt": "Dans le projet Hako, trouve : le port d'écoute documenté, la taille du cache de stockage, le délai d'expiration réseau, la période du planificateur et le titre de la fenêtre principale. Pour chaque valeur, indique le fichier où tu l'as trouvée."
+                }
+            ]
+        }
+    ],
+    "seed": "2"
+}

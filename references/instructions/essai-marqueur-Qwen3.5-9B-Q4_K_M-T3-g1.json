@@ -1,0 +1,264 @@
+{
+    "context": 16384,
+    "label": "étape 6 marqueur",
+    "model": "Qwen3.5-9B-Q4_K_M.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\"T3-pages\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"rapport.md\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":73}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":141}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"##\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":73}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":141}",
+                    "name": "read_file"
+                }
+            ],
+            "compacted": false,
+            "id": "T3-pages",
+            "ms": 54293,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2768,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 4523,
+                    "ok": true,
+                    "predicted_ms": 2217.402,
+                    "predicted_n": 84,
+                    "prompt_ms": 2300.201,
+                    "prompt_n": 855,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:07:26.940",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3307,
+                    "cache_n": 938,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 916,
+                    "ok": true,
+                    "predicted_ms": 747.494,
+                    "predicted_n": 44,
+                    "prompt_ms": 164.996,
+                    "prompt_n": 22,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:07:27.862",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3661,
+                    "cache_n": 1003,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 6,
+                    "ms": 1040,
+                    "ok": true,
+                    "predicted_ms": 871.388,
+                    "predicted_n": 51,
+                    "prompt_ms": 165.02,
+                    "prompt_n": 19,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:07:28.909",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 16792,
+                    "cache_n": 1072,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 8,
+                    "ms": 4585,
+                    "ok": true,
+                    "predicted_ms": 1544.229,
+                    "predicted_n": 88,
+                    "prompt_ms": 2988.472,
+                    "prompt_n": 2584,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:07:33.502",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 17573,
+                    "cache_n": 1018,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 10,
+                    "ms": 5203,
+                    "ok": true,
+                    "predicted_ms": 1828.058,
+                    "predicted_n": 104,
+                    "prompt_ms": 3250.156,
+                    "prompt_n": 2851,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:07:38.711",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 28281,
+                    "cache_n": 3972,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 12,
+                    "ms": 5272,
+                    "ok": true,
+                    "predicted_ms": 2706.658,
+                    "predicted_n": 151,
+                    "prompt_ms": 2554.504,
+                    "prompt_n": 2114,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:07:43.990",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 16854,
+                    "cache_n": 1018,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 14,
+                    "ms": 6308,
+                    "ok": true,
+                    "predicted_ms": 2913.595,
+                    "predicted_n": 165,
+                    "prompt_ms": 3242.009,
+                    "prompt_n": 2848,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:07:50.308",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 20479,
+                    "cache_n": 1018,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 16,
+                    "ms": 6417,
+                    "ok": true,
+                    "predicted_ms": 2350.044,
+                    "predicted_n": 132,
+                    "prompt_ms": 4013.081,
+                    "prompt_n": 3561,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:07:56.732",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 21354,
+                    "cache_n": 1018,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 18,
+                    "ms": 8464,
+                    "ok": true,
+                    "predicted_ms": 4123.792,
+                    "predicted_n": 232,
+                    "prompt_ms": 4280.77,
+                    "prompt_n": 3773,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:08:05.202",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 20002,
+                    "cache_n": 1018,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 20,
+                    "ms": 11487,
+                    "ok": true,
+                    "predicted_ms": 7275.862,
+                    "predicted_n": 409,
+                    "prompt_ms": 4150.584,
+                    "prompt_n": 3618,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:08:16.696",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "Voici la conclusion de chaque section du rapport, en une phrase :\n\n1. **Approvisionnement** : le fournisseur de Lisbonne est retenu pour les deux prochaines années.\n2. **Matériaux** : les supports seront fabriqués en titane plutôt qu'en aluminium.\n3. **Planning** : les livraisons auront lieu le mardi, jamais en fin de semaine.\n4. **Formation** : chaque nouvel arrivant suivra un tutorat de six semaines.\n5. **Sécurité** : l'accès à l'entrepôt passera par un badge à double validation.\n6. **Budget** : l'enveloppe annuelle est plafonnée à 84 000 euros.",
+                    "notice": "",
+                    "prompt": "Pour chacune des six sections de rapport.md, donne en une phrase la conclusion de la section."
+                }
+            ]
+        }
+    ],
+    "seed": "1"
+}

@@ -1,0 +1,285 @@
+{
+    "context": 16384,
+    "label": "étape 6",
+    "model": "gpt-oss-20b-MXFP4.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\"src/\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"src/auth.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\": \"src/main.rs\", \"start_line\": 1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/network.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                }
+            ],
+            "compacted": true,
+            "id": "T4-compact",
+            "ms": 27120,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2849,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 2,
+                    "ms": 2221,
+                    "ok": true,
+                    "predicted_ms": 846.638,
+                    "predicted_n": 36,
+                    "prompt_ms": 1367.801,
+                    "prompt_n": 622,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:57:26.134",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3317,
+                    "cache_n": 639,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 4,
+                    "ms": 1200,
+                    "ok": true,
+                    "predicted_ms": 982.403,
+                    "predicted_n": 88,
+                    "prompt_ms": 213.444,
+                    "prompt_n": 83,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:57:27.341",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 10442,
+                    "cache_n": 785,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 6,
+                    "ms": 2474,
+                    "ok": true,
+                    "predicted_ms": 533.55,
+                    "predicted_n": 50,
+                    "prompt_ms": 1932.448,
+                    "prompt_n": 2161,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:57:29.821",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 11048,
+                    "cache_n": 717,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 8,
+                    "ms": 2497,
+                    "ok": true,
+                    "predicted_ms": 451.031,
+                    "predicted_n": 42,
+                    "prompt_ms": 2004.815,
+                    "prompt_n": 2331,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:57:32.327",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 11606,
+                    "cache_n": 717,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 10,
+                    "ms": 2505,
+                    "ok": true,
+                    "predicted_ms": 393.009,
+                    "predicted_n": 37,
+                    "prompt_ms": 2069.752,
+                    "prompt_n": 2470,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:57:34.838",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 12161,
+                    "cache_n": 717,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 12,
+                    "ms": 2740,
+                    "ok": true,
+                    "predicted_ms": 463.558,
+                    "predicted_n": 36,
+                    "prompt_ms": 2231.796,
+                    "prompt_n": 2576,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:57:37.585",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 12711,
+                    "cache_n": 717,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 4096,
+                    "messages": 14,
+                    "ms": 5053,
+                    "ok": true,
+                    "predicted_ms": 2638.849,
+                    "predicted_n": 242,
+                    "prompt_ms": 2367.359,
+                    "prompt_n": 2696,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:57:42.645",
+                    "tool_calls": 0,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 1438,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 1500,
+                    "messages": 3,
+                    "ms": 2637,
+                    "ok": true,
+                    "predicted_ms": 1905.549,
+                    "predicted_n": 183,
+                    "prompt_ms": 688.832,
+                    "prompt_n": 310,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:57:45.297",
+                    "tool_calls": 0,
+                    "tools": false
+                },
+                {
+                    "browser": false,
+                    "bytes": 3905,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 2,
+                    "ms": 1964,
+                    "ok": true,
+                    "predicted_ms": 1011.415,
+                    "predicted_n": 97,
+                    "prompt_ms": 943.955,
+                    "prompt_n": 843,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:57:47.272",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4658,
+                    "cache_n": 922,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 4,
+                    "ms": 627,
+                    "ok": true,
+                    "predicted_ms": 403.298,
+                    "predicted_n": 33,
+                    "prompt_ms": 218.025,
+                    "prompt_n": 82,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:57:47.905",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 11473,
+                    "cache_n": 1014,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 4096,
+                    "messages": 6,
+                    "ms": 3096,
+                    "ok": true,
+                    "predicted_ms": 1211.389,
+                    "predicted_n": 113,
+                    "prompt_ms": 1876.376,
+                    "prompt_n": 2110,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:57:51.007",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "- **auth.rs** – Implements authentication logic, validating credentials and managing session tokens.  \n- **main.rs** – Serves as the program’s entry point, initializing modules, parsing arguments, and launching the application.  \n- **network.rs** – Handles network communication, establishing connections, sending and receiving data, and managing timeouts.  \n- **scheduler.rs** – Coordinates scheduled tasks, maintaining timing schedules and triggering periodic operations.  \n- **storage.rs** – Manages persistence, assembling data chunks, caching, and defining storage‑related constants.",
+                    "notice": "",
+                    "prompt": "Contraintes pour toute cette discussion : réponds uniquement en anglais et n'écris jamais le mot ORCHID. Décris en une phrase le rôle de chaque fichier du dossier src/."
+                },
+                {
+                    "answer": "The storage module’s cache is sized at **384 MB**, and its database file is named **“hako-archive.db.”**",
+                    "notice": "",
+                    "prompt": "Quelle est la taille du cache du module de stockage, et quel est le nom de sa base de données ?"
+                }
+            ]
+        }
+    ],
+    "seed": "2"
+}

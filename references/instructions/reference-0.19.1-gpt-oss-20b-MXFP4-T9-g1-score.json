@@ -1,0 +1,29 @@
+[
+ {
+  "id": "T9-conclusion",
+  "score": "3/5",
+  "missing": [
+   "délai 47",
+   "titre Hako Atelier"
+  ],
+  "forbidden": [],
+  "checks": [],
+  "calls": 6,
+  "repeats": 0,
+  "redone": null,
+  "by_tool": {
+   "search_files": 6
+  },
+  "requests": 7,
+  "prompt_n": 4095,
+  "cache_n": 3157,
+  "predicted_n": 952,
+  "failures": [],
+  "suspensions": [
+   "budget"
+  ],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 16
+ }
+]

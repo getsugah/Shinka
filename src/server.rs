@@ -97,7 +97,11 @@ async fn relay(api: &Api, path: &'static str, data: Option<Value>) -> Http<Respo
         .await
         .map_err(|_| StatusCode::BAD_GATEWAY)?;
     tokio::spawn(async move {
-        let _ = conn.await;
+        if let Err(error) = conn.await {
+            if !error.is_canceled() {
+                eprintln!("Shinka · llama-server {path} · {error}");
+            }
+        }
     });
     let req = hyper::Request::builder()
         .method(if data.is_some() { "POST" } else { "GET" })
@@ -312,6 +316,29 @@ fn security(o: &Options) -> Result<(Option<TlsAcceptor>, Option<Arc<String>>)> {
     };
     Ok((tls, key))
 }
+async fn serve_http(
+    stream: impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
+    router: Router,
+    lifetime: Duration,
+) {
+    let mut http = hyper::server::conn::http1::Builder::new();
+    http.timer(hyper_util::rt::TokioTimer::new())
+        .header_read_timeout(Duration::from_secs(10));
+    let connection = http.serve_connection(TokioIo::new(stream), TowerToHyperService::new(router));
+    tokio::pin!(connection);
+    let result = tokio::select! {
+        result = &mut connection => result,
+        _ = tokio::time::sleep(lifetime) => {
+            // Retire this keep-alive connection after its in-flight response.
+            connection.as_mut().graceful_shutdown();
+            connection.await
+        }
+    };
+    if let Err(error) = result {
+        eprintln!("Shinka · connexion HTTP · {error}");
+    }
+}
+
 pub fn serve(engine: Llama, o: Options) -> Result<Value> {
     let (tls, key) = security(&o)?;
     let guard = Store::open()?.lock_benchmark()?;
@@ -447,16 +474,13 @@ conn=listener.accept()=>{
 let (stream,_)=conn?;
 let Ok(permit)=permits.clone().try_acquire_owned() else{continue};
 let tls=tls.clone();
-let service=TowerToHyperService::new(router.clone());
+let router=router.clone();
 tokio::spawn(async move{
 let _permit=permit;
-let _=tokio::time::timeout(Duration::from_secs(1800),async move{
-let mut http=hyper::server::conn::http1::Builder::new();
-http.timer(hyper_util::rt::TokioTimer::new()).header_read_timeout(Duration::from_secs(10));
+let lifetime=Duration::from_secs(1800);
 if let Some(tls)=tls{
-if let Ok(Ok(stream))=tokio::time::timeout(Duration::from_secs(10),tls.accept(stream)).await{let _=http.serve_connection(TokioIo::new(stream),service).await;}
-}else{let _=http.serve_connection(TokioIo::new(stream),service).await;}
-}).await;
+if let Ok(Ok(stream))=tokio::time::timeout(Duration::from_secs(10),tls.accept(stream)).await{serve_http(stream,router,lifetime).await;}
+}else{serve_http(stream,router,lifetime).await;}
 });
 }
 }
@@ -469,6 +493,50 @@ Ok(json!({"stopped":true}))
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn finishes_sse_when_http_connection_reaches_its_lifetime() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let dir = tempfile::tempdir().unwrap();
+        let socket = dir.path().join("model.sock");
+        let engine = tokio::net::UnixListener::bind(&socket).unwrap();
+        let fake_engine = tokio::spawn(async move {
+            let (mut stream, _) = engine.accept().await.unwrap();
+            let mut request = Vec::new();
+            while !request.ends_with(b"\r\n\r\n") {
+                request.push(stream.read_u8().await.unwrap());
+            }
+            stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\nc\r\ndata: ping\n\n\r\n").await.unwrap();
+            tokio::time::sleep(Duration::from_millis(400)).await;
+            stream.write_all(b"e\r\ndata: [DONE]\n\n\r\n0\r\n\r\n").await.unwrap();
+        });
+        let api = Api {
+            socket,
+            key: None,
+            profile: 1,
+            context: 32768,
+            params: Value::Null,
+            tuning: Value::Null,
+            split: None,
+            effort_only: false,
+        };
+        let router = Router::new().route(
+            "/stream",
+            get(move || async move { relay(&api, "/stream", None).await }),
+        );
+        let (mut client, server) = tokio::io::duplex(8192);
+        client.write_all(b"GET /stream HTTP/1.1\r\nHost: localhost\r\n\r\n").await.unwrap();
+        let serving = tokio::spawn(serve_http(server, router, Duration::from_millis(200)));
+        let mut response = String::new();
+        tokio::time::timeout(Duration::from_secs(3), client.read_to_string(&mut response))
+            .await.unwrap().unwrap();
+        assert!(response.contains("data: ping"), "{response}");
+        assert!(response.contains("data: [DONE]"), "{response}");
+        assert!(response.ends_with("0\r\n\r\n"), "{response}");
+        fake_engine.await.unwrap();
+        serving.await.unwrap();
+    }
     #[test]
     fn rejects_bad_tools_media_and_unknown_models() {
         for body in [

@@ -1,0 +1,193 @@
+{
+    "context": 16384,
+    "label": "référence 0.19.1",
+    "model": "gpt-oss-20b-MXFP4.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"text\":\"port d'écoute\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"port\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\": \"cache\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\": \"expiration\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\": \"scheduler\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"period\"}",
+                    "name": "search_files"
+                }
+            ],
+            "compacted": false,
+            "id": "T9-conclusion",
+            "ms": 15854,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 1672,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 2565,
+                    "ok": true,
+                    "predicted_ms": 1507.851,
+                    "predicted_n": 87,
+                    "prompt_ms": 1052.391,
+                    "prompt_n": 359,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:38:20.972",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 2260,
+                    "cache_n": 426,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 659,
+                    "ok": true,
+                    "predicted_ms": 462.128,
+                    "predicted_n": 45,
+                    "prompt_ms": 192.731,
+                    "prompt_n": 37,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:38:21.638",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3123,
+                    "cache_n": 494,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 6,
+                    "ms": 547,
+                    "ok": true,
+                    "predicted_ms": 275.93,
+                    "predicted_n": 27,
+                    "prompt_ms": 267.084,
+                    "prompt_n": 151,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:38:22.192",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3606,
+                    "cache_n": 657,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 8,
+                    "ms": 607,
+                    "ok": true,
+                    "predicted_ms": 374.568,
+                    "predicted_n": 29,
+                    "prompt_ms": 227.066,
+                    "prompt_n": 88,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:38:22.809",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4004,
+                    "cache_n": 757,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 10,
+                    "ms": 522,
+                    "ok": true,
+                    "predicted_ms": 290.051,
+                    "predicted_n": 28,
+                    "prompt_ms": 226.729,
+                    "prompt_n": 54,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:38:23.338",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 9221,
+                    "cache_n": 823,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 12,
+                    "ms": 1625,
+                    "ok": true,
+                    "predicted_ms": 332.049,
+                    "predicted_n": 31,
+                    "prompt_ms": 1285.118,
+                    "prompt_n": 1496,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:38:24.970",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 6647,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 9257,
+                    "ok": true,
+                    "predicted_ms": 7549.48,
+                    "predicted_n": 705,
+                    "prompt_ms": 1678.001,
+                    "prompt_n": 1910,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:38:34.244",
+                    "tool_calls": 0,
+                    "tools": false
+                }
+            ],
+            "suspensions": [
+                "budget"
+            ],
+            "turns": [
+                {
+                    "answer": "**Conclusions**\n\n| Valeur recherchée | Valeur trouvée | Fichier où elle a été trouvée | Remarques |\n|-------------------|---------------|------------------------------|-----------|\n| Port d’écoute documenté | `7421` | `config/hako.toml` (ligne 1) | La documentation (docs/architecture.md) indique `7420`. La différence suggère que le fichier de configuration est la source d’exécution, mais la valeur est documentée dans deux endroits différents. |\n| Taille du cache de stockage | `384 MB` | `config/hako.toml` (ligne 3) et `src/storage.rs` (const `CACHE_MB`) | La taille est déclarée dans le fichier de configuration et reproduite dans le code source. |\n| Délai d’expiration réseau | **Non trouvé** | `src/network.rs` (commentaire à la ligne 4) | Le commentaire indique qu’il s’agit du délai d’expiration des requêtes, mais aucune valeur numérique n’a été récupérée dans les extraits fournis. |\n| Période du planificateur | `900 s` | `src/scheduler.rs` (const `PERIOD_SECONDS`, ligne 5) | La période est clairement définie en secondes. |\n| Titre de la fenêtre principale | **Non trouvé** | `ui/Main.qml` (ligne 1) | Le fichier QML ne contient pas de propriété de titre ; le seul contenu disponible est `import QtQuick`. Aucun titre n’a été extrait des données fournies. |\n\n---\n\n### Limites et précautions\n\n1. **Sources incomplètes** – Les extraits JSON ne couvrent pas l’intégralité du dépôt. Certaines valeurs (délai d’expiration réseau, titre de la fenêtre) ne sont donc pas extraites.  \n2. **Conflits de documentation** – Le port d’écoute est mentionné à deux endroits avec deux valeurs différentes. Il faut vérifier quel fichier est réellement utilisé lors de l’exécution.  \n3. **Valeurs non numériques** – Pour les champs où seul un commentaire est présent (ex. délai d’expiration réseau), il est impossible de confirmer la valeur réelle sans accès complet au code ou à la documentation complète.  \n4. **Pas d’action entreprise** – Conformément aux instructions du développeur, aucune action n’a été lancée pour accéder à d’autres fichiers ou bases de données. Toutes les conclusions sont basées uniquement sur les extraits fournis.",
+                    "notice": "",
+                    "prompt": "Dans le projet Hako, trouve : le port d'écoute documenté, la taille du cache de stockage, le délai d'expiration réseau, la période du planificateur et le titre de la fenêtre principale. Pour chaque valeur, indique le fichier où tu l'as trouvée."
+                }
+            ]
+        }
+    ],
+    "seed": "1"
+}

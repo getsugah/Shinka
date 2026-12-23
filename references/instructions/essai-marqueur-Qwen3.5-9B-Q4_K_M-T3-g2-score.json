@@ -1,0 +1,27 @@
+[
+ {
+  "id": "T3-pages",
+  "score": "4/6",
+  "missing": [
+   "Lisbonne",
+   "titane"
+  ],
+  "forbidden": [],
+  "checks": [],
+  "calls": 3,
+  "repeats": 0,
+  "redone": null,
+  "by_tool": {
+   "read_file": 3
+  },
+  "requests": 4,
+  "prompt_n": 8492,
+  "cache_n": 5650,
+  "predicted_n": 796,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 26
+ }
+]

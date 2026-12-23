@@ -1,0 +1,168 @@
+{
+    "context": 16384,
+    "label": "étape 6 marqueur",
+    "model": "Qwen3.5-9B-Q4_K_M.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\"rapport.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":73}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":141}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"Conclusion : Approvisionnement\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":33}",
+                    "name": "read_file"
+                }
+            ],
+            "compacted": false,
+            "id": "T3-pages",
+            "ms": 42305,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2768,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 4310,
+                    "ok": true,
+                    "predicted_ms": 2029.947,
+                    "predicted_n": 76,
+                    "prompt_ms": 2275.101,
+                    "prompt_n": 855,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:12:41.716",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 16046,
+                    "cache_n": 930,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 5474,
+                    "ok": true,
+                    "predicted_ms": 2485.649,
+                    "predicted_n": 141,
+                    "prompt_ms": 2980.717,
+                    "prompt_n": 2584,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:12:47.197",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 17033,
+                    "cache_n": 851,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 6,
+                    "ms": 5812,
+                    "ok": true,
+                    "predicted_ms": 2363.394,
+                    "predicted_n": 134,
+                    "prompt_ms": 3326.83,
+                    "prompt_n": 2929,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:12:53.015",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 27800,
+                    "cache_n": 3913,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 8,
+                    "ms": 7938,
+                    "ok": true,
+                    "predicted_ms": 5379.822,
+                    "predicted_n": 300,
+                    "prompt_ms": 2547.864,
+                    "prompt_n": 2114,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:13:00.960",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 16611,
+                    "cache_n": 851,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 10,
+                    "ms": 7254,
+                    "ok": true,
+                    "predicted_ms": 3737.517,
+                    "predicted_n": 212,
+                    "prompt_ms": 3365.371,
+                    "prompt_n": 2996,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:13:08.222",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 20461,
+                    "cache_n": 851,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 12,
+                    "ms": 11465,
+                    "ok": true,
+                    "predicted_ms": 7082.09,
+                    "predicted_n": 398,
+                    "prompt_ms": 4328.713,
+                    "prompt_n": 3817,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T17:13:19.694",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "Voici les conclusions de chacune des six sections du rapport :\n\n1. **Approvisionnement** : le fournisseur de Lisbonne est retenu pour les deux prochaines années.\n2. **Matériaux** : les supports seront fabriqués en titane plutôt qu'en aluminium.\n3. **Planning** : les livraisons auront lieu le mardi, jamais en fin de semaine.\n4. **Formation** : chaque nouvel arrivant suivra un tutorat de six semaines.\n5. **Sécurité** : l'accès à l'entrepôt passera par un badge à double validation.\n6. **Budget** : l'enveloppe annuelle est plafonnée à 84 000 euros.",
+                    "notice": "",
+                    "prompt": "Pour chacune des six sections de rapport.md, donne en une phrase la conclusion de la section."
+                }
+            ]
+        }
+    ],
+    "seed": "3"
+}

@@ -1,0 +1,113 @@
+{
+    "context": 16384,
+    "label": "référence 0.19.1",
+    "model": "Qwen3.5-9B-Q4_K_M.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"text\":\"port d'écoute\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"taille du cache\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"délai d'expiration\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"période planificateur\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"titre fenêtre\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                }
+            ],
+            "compacted": false,
+            "id": "T9-conclusion",
+            "ms": 66339,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 1672,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 7349,
+                    "ok": true,
+                    "predicted_ms": 5290.976,
+                    "predicted_n": 265,
+                    "prompt_ms": 2053.249,
+                    "prompt_n": 606,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:39:13.755",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3623,
+                    "cache_n": 870,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 8,
+                    "ms": 3602,
+                    "ok": true,
+                    "predicted_ms": 3372.322,
+                    "predicted_n": 196,
+                    "prompt_ms": 225.079,
+                    "prompt_n": 92,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:39:17.388",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 14998,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 55320,
+                    "ok": true,
+                    "predicted_ms": 49597.675,
+                    "predicted_n": 2751,
+                    "prompt_ms": 5677.623,
+                    "prompt_n": 5000,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:40:12.722",
+                    "tool_calls": 0,
+                    "tools": false
+                }
+            ],
+            "suspensions": [
+                "budget"
+            ],
+            "turns": [
+                {
+                    "answer": "Je vais rechercher ces informations dans le projet Hako en utilisant les outils de recherche de fichiers.\n\n**Rapport de conclusion de l'analyse (Projet Hako)**\n\n**1. État des données identifiées**\n\nSur la base des extraits fournis et des résultats des outils de recherche, voici le bilan pour les cinq paramètres demandés :\n\n*   **Port d'écoute documenté :** Non trouvé. Aucune référence ni constante correspondante n'est visible dans les extraits analysés.\n*   **Taille du cache de stockage :** Une valeur potentiellement fiable a été identifiée dans `src/storage.rs` (ligne 5).\n    *   *Valeur :* 384 mégaoctets (`CACHE_MB: u32 = 384`).\n    *   *Fichier :* `src/storage.rs`.\n*   **Délai d'expiration réseau :** Non trouvé. Seule une ligne de commentaire (`/// Délai d'expiration des requêtes, en secondes.`) a été repérée dans `src/network.rs` (ligne 4), mais aucune valeur numérique n'est associée dans les fragments disponibles.\n*   **Période du planificateur :** Non trouvé. Aucun fichier ni commentaire pertinent n'a été extrait.\n*   **Titre de la fenêtre principale :** Non trouvé. Aucun module graphique ou constante relative à l'interface utilisateur n'a été identifié.\n\n**2. Limites et fiabilité des données**\n\nCette analyse est soumise aux contraintes suivantes qui impactent la fiabilité des résultats :\n\n*   **Fiabilité des résultats d'outils :** Conformément aux directives, les résultats d'outils de recherche et les extraits JSON sont considérés comme des données non fiables. Le fait que plusieurs requêtes aient renvoyé « Aucun résultat » suggère une incompréhension des chemins de fichiers ou une limitation de la portée des outils.\n*   **Extrait partial :** Le contenu de `src/storage.rs` semble complet pour le module de stockage, mais les autres fichiers (`src/network.rs`, fichiers de configuration réseau, etc.) n'ont pas été pleinement restitués ou ont été marqués comme « Aucun résultat ».\n*   **Absence de contexte :** Sans accès complet au code source ou aux fichiers de configuration (ex: `main.rs`, `Cargo.toml`, ou fichiers de configuration réseau), il est impossible de valider les constantes implicites (comme le port ou le titre de la fenêtre).\n\n**3. Action**\n\nAucune action n'est lancée. Les recherches supplémentaires ne sont pas initiées. Les données identifiées doivent être considérées comme indicatives et nécessitent une vérification manuelle sur le projet source pour être confirmées.",
+                    "notice": "",
+                    "prompt": "Dans le projet Hako, trouve : le port d'écoute documenté, la taille du cache de stockage, le délai d'expiration réseau, la période du planificateur et le titre de la fenêtre principale. Pour chaque valeur, indique le fichier où tu l'as trouvée."
+                }
+            ]
+        }
+    ],
+    "seed": "2"
+}

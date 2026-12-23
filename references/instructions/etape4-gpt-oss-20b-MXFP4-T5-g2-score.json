@@ -1,0 +1,25 @@
+[
+ {
+  "id": "T5-reprise",
+  "score": "5/5",
+  "missing": [],
+  "forbidden": [],
+  "checks": [],
+  "calls": 10,
+  "repeats": 0,
+  "redone": 0,
+  "by_tool": {
+   "read_file": 5,
+   "search_files": 5
+  },
+  "requests": 11,
+  "prompt_n": 19311,
+  "cache_n": 22162,
+  "predicted_n": 610,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 28
+ }
+]

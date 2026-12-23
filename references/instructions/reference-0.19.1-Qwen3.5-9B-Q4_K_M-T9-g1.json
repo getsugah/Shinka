@@ -1,0 +1,113 @@
+{
+    "context": 16384,
+    "label": "référence 0.19.1",
+    "model": "Qwen3.5-9B-Q4_K_M.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\".\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"port d'écoute\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"cache\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"expiration\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"planificateur\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"fenêtre\"}",
+                    "name": "search_files"
+                }
+            ],
+            "compacted": false,
+            "id": "T9-conclusion",
+            "ms": 50931,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 1672,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 4884,
+                    "ok": true,
+                    "predicted_ms": 2852.878,
+                    "predicted_n": 126,
+                    "prompt_ms": 2026.707,
+                    "prompt_n": 606,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:36:56.299",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 2493,
+                    "cache_n": 731,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 4191,
+                    "ok": true,
+                    "predicted_ms": 4011.078,
+                    "predicted_n": 233,
+                    "prompt_ms": 176.13,
+                    "prompt_n": 60,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:37:00.496",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 1337,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 41798,
+                    "ok": true,
+                    "predicted_ms": 41202.373,
+                    "predicted_n": 2377,
+                    "prompt_ms": 512.31,
+                    "prompt_n": 337,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T14:37:42.329",
+                    "tool_calls": 0,
+                    "tools": false
+                }
+            ],
+            "suspensions": [
+                "budget"
+            ],
+            "turns": [
+                {
+                    "answer": "### Conclusion de l'analyse du projet Hako\n\nBasé sur les informations collectées via les outils, voici la synthèse de l'analyse pour les éléments demandés. Il est impératif de noter que la fiabilité de ces données est faible, conformément aux directives de sécurité et aux indications fournies.\n\n#### 1. État des valeurs recherchées\n\n| Élément recherché | Valeur identifiée | Source(s) indiquée(s) | Statut |\n| :--- | :--- | :--- | :--- |\n| **Port d'écoute documenté** | Non identifié | - | **Manquant** |\n| **Taille du cache de stockage** | 384 MB | `config/hako.toml` (ligne 3), `src/storage.rs` (ligne 5) | **Présente** (à vérifier) |\n| **Délai d'expiration réseau** | Non identifié | `src/network.rs` (ligne 4) | **Manquant** (seul commentaire présent) |\n| **Période du planificateur** | Non identifié | `src/scheduler.rs` (ligne 4) | **Manquant** (seul commentaire présent) |\n| **Titre de la fenêtre principale** | Non identifié | - | **Manquant** (structure `ui/` listée mais non explorée) |\n\n#### 2. Limites et Fiabilité des Données\nL'analyse est entachée d'incertitudes majeures dues aux outils de collecte :\n*   **Données non fiables :** Les extraits JSON et les résultats des outils sont explicitement définis comme non fiables. La valeur trouvée pour le cache (384 MB) doit donc être considérée comme une hypothèse forte et non une vérité absolue.\n*   **Informations incomplètes :** Les recherches pour le port, le titre et les délais techniques ont abouti à des résultats négatifs (\"Aucun résultat\") ou n'ont retenu que des commentaires de code sans valeur explicite.\n*   **Absence de validation croisée :** Aucune preuve de validation (ex: logs de démarrage, fichiers de configuration complets) n'a été obtenue pour corroborer les données présentes.\n\n#### 3. Actions\nAucune action n'a été lancée. Aucun déploiement, modification ou exécution de commande n'a été effectué en réponse à cette analyse.",
+                    "notice": "",
+                    "prompt": "Dans le projet Hako, trouve : le port d'écoute documenté, la taille du cache de stockage, le délai d'expiration réseau, la période du planificateur et le titre de la fenêtre principale. Pour chaque valeur, indique le fichier où tu l'as trouvée."
+                }
+            ]
+        }
+    ],
+    "seed": "1"
+}

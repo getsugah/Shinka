@@ -171,6 +171,7 @@ Window {
             "--depth", deep ? "deep" : "quick", "--budget-seconds", "7200"], path))
     }
     function download(id) { run("download", ["models", "download", id, "--progress"], id) }
+    function downloadUrl(url) { run("downloadUrl", ["models", "download-url", url, "--progress"]) }
     function askTune(path) { tuning = path }
     // Contexte choisi pour un modèle, sinon celui de son dernier réglage.
     function contextOf(path) { const p = profileOf(path); return contexts[path] || (p ? p.context : Math.min(16384, mostContext(path))) }
@@ -249,7 +250,10 @@ Window {
         }
         function onProgress(data) {
             const v = JSON.parse(data)
-            if (v.stage === "download") { win.progress = v.received / v.bytes; win.step = win.size(v.received) + " sur " + win.size(v.bytes) }
+            if (v.stage === "download") {
+                win.progress = v.bytes > 0 ? v.received / v.bytes : -1
+                win.step = v.bytes > 0 ? win.size(v.received) + " sur " + win.size(v.bytes) : win.size(v.received) + " reçus"
+            }
             else if (v.stage === "verify") { win.progress = -1; win.step = "Vérification du fichier…" }
             else if (v.stage === "capabilities") { win.tuneAudit = v }
             else if (v.stage === "result") {
@@ -267,7 +271,7 @@ Window {
             if (!ok) {
                 win.error = data.includes("annulation") ? "" : data || "Opération interrompue."
                 if (action === "optimize") win.page = 0
-                if (action === "optimize" || action === "download") win.refresh()
+                if (action === "optimize" || action === "download" || action === "downloadUrl") win.refresh()
                 return
             }
             let v

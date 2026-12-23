@@ -231,7 +231,8 @@ public:
     period["enum"] = QJsonArray{"day", "week", "month", "year"};
     return {Files::tool("web_search", "Chercher sur Internet. Renvoie des titres, des adresses et des extraits.",
                         {{"query", Files::arg("string", "Quelques mots-clés")}, {"period", period}}, {"query"}),
-            Files::tool("read_page", "Lire une page trouvée par web_search ou donnée par l'utilisateur.",
+            Files::tool("read_page", "Lire une page trouvée par web_search ou donnée par l'utilisateur. Une longue page est renvoyée par parties ; "
+                                     "la fin du résultat indique alors le start de la partie suivante.",
                         {{"url", Files::arg("string", "Adresse exacte de la page")}, {"start", Files::arg("integer", "Position de départ pour lire la suite")}}, {"url"})};
   }
   // La réponse arrive par done.

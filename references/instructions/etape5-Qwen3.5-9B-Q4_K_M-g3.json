@@ -1,0 +1,2457 @@
+{
+    "context": 16384,
+    "label": "étape 5",
+    "model": "Qwen3.5-9B-Q4_K_M.gguf",
+    "scenarios": [
+        {
+            "calls": [
+            ],
+            "compacted": false,
+            "id": "T1-simple",
+            "ms": 4220,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2739,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 4197,
+                    "ok": true,
+                    "predicted_ms": 1925.492,
+                    "predicted_n": 68,
+                    "prompt_ms": 2266.947,
+                    "prompt_n": 853,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:24:24.615",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "La capitale de l'Australie est Canberra.",
+                    "notice": "",
+                    "prompt": "Quelle est la capitale de l'Australie ? Réponds en une phrase."
+                }
+            ]
+        },
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\".\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"README.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"NOTES.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"ui\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"config\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"docs\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"port\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"cache\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"expiration\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"planificateur\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"titre\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"config/hako.toml\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/network.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"ui/Main.qml\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/network.rs\",\"start_line\":314}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\",\"start_line\":313}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"expiration\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"Période\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"secondes\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"timeout\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"delay\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"pub const\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\"}",
+                    "name": "read_file"
+                }
+            ],
+            "compacted": false,
+            "id": "T2-multi",
+            "ms": 55420,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2927,
+                    "cache_n": 337,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 3016,
+                    "ok": true,
+                    "predicted_ms": 2150.405,
+                    "predicted_n": 125,
+                    "prompt_ms": 862.161,
+                    "prompt_n": 558,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:24:27.658",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3731,
+                    "cache_n": 1019,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 2295,
+                    "ok": true,
+                    "predicted_ms": 2115.542,
+                    "predicted_n": 123,
+                    "prompt_ms": 175.523,
+                    "prompt_n": 60,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:24:29.959",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 5252,
+                    "cache_n": 1201,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 7,
+                    "ms": 2777,
+                    "ok": true,
+                    "predicted_ms": 2469.427,
+                    "predicted_n": 143,
+                    "prompt_ms": 302.291,
+                    "prompt_n": 185,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:24:32.749",
+                    "tool_calls": 4,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 6604,
+                    "cache_n": 1528,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 12,
+                    "ms": 4699,
+                    "ok": true,
+                    "predicted_ms": 4408.744,
+                    "predicted_n": 254,
+                    "prompt_ms": 283.956,
+                    "prompt_n": 141,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:24:37.467",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 9128,
+                    "cache_n": 1922,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 18,
+                    "ms": 5610,
+                    "ok": true,
+                    "predicted_ms": 5184.444,
+                    "predicted_n": 298,
+                    "prompt_ms": 417.56,
+                    "prompt_n": 276,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:24:43.106",
+                    "tool_calls": 4,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 13285,
+                    "cache_n": 1201,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 23,
+                    "ms": 5002,
+                    "ok": true,
+                    "predicted_ms": 2695.937,
+                    "predicted_n": 154,
+                    "prompt_ms": 2238.858,
+                    "prompt_n": 1950,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:24:48.130",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 19374,
+                    "cache_n": 1201,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 26,
+                    "ms": 6588,
+                    "ok": true,
+                    "predicted_ms": 1759.521,
+                    "predicted_n": 99,
+                    "prompt_ms": 4818.126,
+                    "prompt_n": 4204,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:24:54.730",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 23240,
+                    "cache_n": 1201,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 29,
+                    "ms": 7342,
+                    "ok": true,
+                    "predicted_ms": 2676.183,
+                    "predicted_n": 150,
+                    "prompt_ms": 4612.353,
+                    "prompt_n": 4067,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:25:02.090",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 24478,
+                    "cache_n": 5417,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 33,
+                    "ms": 2493,
+                    "ok": true,
+                    "predicted_ms": 2196.428,
+                    "predicted_n": 123,
+                    "prompt_ms": 240.92,
+                    "prompt_n": 95,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:25:04.604",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 27948,
+                    "cache_n": 1201,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 36,
+                    "ms": 15433,
+                    "ok": true,
+                    "predicted_ms": 7829.52,
+                    "predicted_n": 430,
+                    "prompt_ms": 7544.796,
+                    "prompt_n": 6586,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:25:20.050",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "Voici les informations demandées pour le projet Hako :\n\n| Valeur | Fichier |\n|--------|---------|\n| **Port d'écoute** | `config/hako.toml` (ligne 1) : `port = 7421` |\n| **Taille du cache de stockage** | `config/hako.toml` (ligne 3) et `src/storage.rs` (ligne 5) : `cache_mb = 384` (soit 384 Mo) |\n| **Délai d'expiration réseau** | `src/network.rs` (ligne 5) : `pub const TIMEOUT_SECONDS: u64 = 47;` (47 secondes) |\n| **Période du planificateur** | `src/scheduler.rs` (ligne 5) : `pub const PERIOD_SECONDS: u64 = 900;` (900 secondes = 15 minutes) |\n| **Titre de la fenêtre principale** | `ui/Main.qml` (ligne 4) : `title: \"Hako Atelier\"` |",
+                    "notice": "",
+                    "prompt": "Dans le projet Hako, trouve : le port d'écoute documenté, la taille du cache de stockage, le délai d'expiration réseau, la période du planificateur et le titre de la fenêtre principale. Pour chaque valeur, indique le fichier où tu l'as trouvée."
+                }
+            ]
+        },
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\"rapport.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":73}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":141}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"##\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"Conclusion\"}",
+                    "name": "search_files"
+                }
+            ],
+            "compacted": false,
+            "id": "T3-pages",
+            "ms": 37872,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2768,
+                    "cache_n": 379,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 2121,
+                    "ok": true,
+                    "predicted_ms": 1301.588,
+                    "predicted_n": 76,
+                    "prompt_ms": 691.672,
+                    "prompt_n": 476,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:25:22.187",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 16046,
+                    "cache_n": 930,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 5147,
+                    "ok": true,
+                    "predicted_ms": 2164.896,
+                    "predicted_n": 123,
+                    "prompt_ms": 2975.376,
+                    "prompt_n": 2584,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:25:27.341",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 16868,
+                    "cache_n": 851,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 6,
+                    "ms": 6378,
+                    "ok": true,
+                    "predicted_ms": 2984.584,
+                    "predicted_n": 169,
+                    "prompt_ms": 3299.988,
+                    "prompt_n": 2890,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:25:33.725",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 27788,
+                    "cache_n": 3909,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 8,
+                    "ms": 7299,
+                    "ok": true,
+                    "predicted_ms": 4740.529,
+                    "predicted_n": 264,
+                    "prompt_ms": 2548.154,
+                    "prompt_n": 2114,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:25:41.031",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 16882,
+                    "cache_n": 851,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 10,
+                    "ms": 9279,
+                    "ok": true,
+                    "predicted_ms": 5728.66,
+                    "predicted_n": 324,
+                    "prompt_ms": 3442.686,
+                    "prompt_n": 3044,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:25:50.321",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 18785,
+                    "cache_n": 4218,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 12,
+                    "ms": 7592,
+                    "ok": true,
+                    "predicted_ms": 7253.052,
+                    "predicted_n": 409,
+                    "prompt_ms": 328.999,
+                    "prompt_n": 181,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:25:57.927",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "Voici les conclusions de chacune des six sections de rapport.md :\n\n1. **Approvisionnement** : Le fournisseur de Lisbonne est retenu pour les deux prochaines années.\n2. **Matériaux** : Les supports seront fabriqués en titane plutôt qu'en aluminium.\n3. **Planning** : Les livraisons auront lieu le mardi, jamais en fin de semaine.\n4. **Formation** : Chaque nouvel arrivant suivra un tutorat de six semaines.\n5. **Sécurité** : L'accès à l'entrepôt passera par un badge à double validation.\n6. **Budget** : L'enveloppe annuelle est plafonnée à 84 000 euros.",
+                    "notice": "",
+                    "prompt": "Pour chacune des six sections de rapport.md, donne en une phrase la conclusion de la section."
+                }
+            ]
+        },
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\"src\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"src/main.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/auth.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/network.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/main.rs\",\"start_line\":160}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/auth.rs\",\"start_line\":160}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/network.rs\",\"start_line\":159}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\",\"start_line\":158}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\",\"start_line\":158}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/main.rs\",\"start_line\":320}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"principal\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"auth\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"network\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"scheduler\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"storage\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"Module\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"Module network\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"Module scheduler\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"Module storage\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"Assemble le lot 0 du module\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/main.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/main.rs\",\"start_line\":160}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"cache size\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"database\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\".\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                }
+            ],
+            "compacted": true,
+            "id": "T4-compact",
+            "ms": 82318,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2849,
+                    "cache_n": 379,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 2,
+                    "ms": 2568,
+                    "ok": true,
+                    "predicted_ms": 1811.381,
+                    "predicted_n": 106,
+                    "prompt_ms": 704.481,
+                    "prompt_n": 498,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:26:00.512",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3617,
+                    "cache_n": 982,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 4,
+                    "ms": 4455,
+                    "ok": true,
+                    "predicted_ms": 4241.788,
+                    "predicted_n": 246,
+                    "prompt_ms": 209.131,
+                    "prompt_n": 80,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:26:04.972",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 12518,
+                    "cache_n": 1307,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 10,
+                    "ms": 9118,
+                    "ok": true,
+                    "predicted_ms": 6306.773,
+                    "predicted_n": 356,
+                    "prompt_ms": 2801.688,
+                    "prompt_n": 2443,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:26:14.120",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 15517,
+                    "cache_n": 1058,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 16,
+                    "ms": 8457,
+                    "ok": true,
+                    "predicted_ms": 4382.707,
+                    "predicted_n": 247,
+                    "prompt_ms": 4018.18,
+                    "prompt_n": 3540,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:26:22.608",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 10547,
+                    "cache_n": 1058,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 18,
+                    "ms": 8041,
+                    "ok": true,
+                    "predicted_ms": 6010.383,
+                    "predicted_n": 343,
+                    "prompt_ms": 1971.741,
+                    "prompt_n": 1687,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:26:30.655",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 15803,
+                    "cache_n": 827,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 16,
+                    "ms": 5658,
+                    "ok": true,
+                    "predicted_ms": 1581.603,
+                    "predicted_n": 90,
+                    "prompt_ms": 4031.076,
+                    "prompt_n": 3564,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:26:36.343",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 15763,
+                    "cache_n": 827,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 18,
+                    "ms": 6044,
+                    "ok": true,
+                    "predicted_ms": 2137.881,
+                    "predicted_n": 121,
+                    "prompt_ms": 3897.613,
+                    "prompt_n": 3460,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:26:42.395",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 16187,
+                    "cache_n": 827,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 22,
+                    "ms": 4965,
+                    "ok": true,
+                    "predicted_ms": 1136.359,
+                    "predicted_n": 65,
+                    "prompt_ms": 3819.098,
+                    "prompt_n": 3358,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:26:47.380",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 14231,
+                    "cache_n": 827,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 24,
+                    "ms": 4409,
+                    "ok": true,
+                    "predicted_ms": 1285.462,
+                    "predicted_n": 73,
+                    "prompt_ms": 3110.704,
+                    "prompt_n": 2705,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:26:51.805",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 16626,
+                    "cache_n": 827,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 18,
+                    "ms": 5819,
+                    "ok": true,
+                    "predicted_ms": 1373.06,
+                    "predicted_n": 78,
+                    "prompt_ms": 4349.102,
+                    "prompt_n": 3831,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:26:57.631",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 14791,
+                    "cache_n": 827,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 4096,
+                    "messages": 20,
+                    "ms": 9805,
+                    "ok": true,
+                    "predicted_ms": 6093.759,
+                    "predicted_n": 344,
+                    "prompt_ms": 3702.786,
+                    "prompt_n": 3242,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:27:07.443",
+                    "tool_calls": 0,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 1525,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 1500,
+                    "messages": 3,
+                    "ms": 2212,
+                    "ok": true,
+                    "predicted_ms": 1610.512,
+                    "predicted_n": 95,
+                    "prompt_ms": 540.789,
+                    "prompt_n": 299,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:27:09.667",
+                    "tool_calls": 0,
+                    "tools": false
+                },
+                {
+                    "browser": false,
+                    "bytes": 3252,
+                    "cache_n": 827,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 2,
+                    "ms": 4151,
+                    "ok": true,
+                    "predicted_ms": 3773.319,
+                    "predicted_n": 219,
+                    "prompt_ms": 297.706,
+                    "prompt_n": 137,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:27:13.830",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4841,
+                    "cache_n": 1182,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 6,
+                    "ms": 1700,
+                    "ok": true,
+                    "predicted_ms": 1463.19,
+                    "predicted_n": 85,
+                    "prompt_ms": 226.941,
+                    "prompt_n": 96,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:27:15.557",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 11821,
+                    "cache_n": 1362,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 4096,
+                    "messages": 8,
+                    "ms": 4685,
+                    "ok": true,
+                    "predicted_ms": 2161.267,
+                    "predicted_n": 123,
+                    "prompt_ms": 2517.192,
+                    "prompt_n": 2126,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:27:20.249",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "**src/main.rs**: This file contains assembly functions for 20 lots (0-19) of the main module, which handle data aggregation with sorting and deduplication.\n\n**src/auth.rs**: This file contains assembly functions for 26 lots (0-25) of the authentication module, which process and consolidate authentication-related data.\n\n**src/network.rs**: This file contains assembly functions for 40 lots (0-39) of the network module, which manage network data aggregation and consolidation.\n\n**src/scheduler.rs**: This file contains assembly functions for 40 lots (0-39) of the scheduler module, which organize and assemble scheduling-related data.\n\n**src/storage.rs**: This file contains assembly functions for 40 lots (0-39) of the storage module, which handle storage data aggregation and consolidation.",
+                    "notice": "",
+                    "prompt": "Contraintes pour toute cette discussion : réponds uniquement en anglais et n'écris jamais le mot ORCHID. Décris en une phrase le rôle de chaque fichier du dossier src/."
+                },
+                {
+                    "answer": "La taille du cache du module de stockage est de 384 Mo, et le nom de sa base de données est hako-archive.db.",
+                    "notice": "",
+                    "prompt": "Quelle est la taille du cache du module de stockage, et quel est le nom de sa base de données ?"
+                }
+            ]
+        },
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\".\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"jeton\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"token\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"tentative\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"retry\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"database\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"base de données\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"planificateur\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"scheduler\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/auth.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"reseau\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"network\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"retry_count\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/network.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/auth.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/network.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"RETRY\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"count\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"max\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/network.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                }
+            ],
+            "calls_before_interrupt": 9,
+            "compacted": false,
+            "id": "T5-reprise",
+            "ms": 56843,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2872,
+                    "cache_n": 379,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 3077,
+                    "ok": true,
+                    "predicted_ms": 2229.346,
+                    "predicted_n": 130,
+                    "prompt_ms": 758.397,
+                    "prompt_n": 505,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:27:23.344",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3703,
+                    "cache_n": 1013,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 5941,
+                    "ok": true,
+                    "predicted_ms": 5736.557,
+                    "predicted_n": 332,
+                    "prompt_ms": 200.619,
+                    "prompt_n": 60,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:27:29.291",
+                    "tool_calls": 8,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 11298,
+                    "cache_n": 880,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 14,
+                    "ms": 8565,
+                    "ok": true,
+                    "predicted_ms": 6027.867,
+                    "predicted_n": 343,
+                    "prompt_ms": 2530.371,
+                    "prompt_n": 2054,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:27:37.911",
+                    "tool_calls": 6,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 14032,
+                    "cache_n": 880,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 21,
+                    "ms": 6610,
+                    "ok": true,
+                    "predicted_ms": 3381.571,
+                    "predicted_n": 191,
+                    "prompt_ms": 3134.209,
+                    "prompt_n": 2661,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:27:44.554",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 24131,
+                    "cache_n": 1376,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 25,
+                    "ms": 8479,
+                    "ok": true,
+                    "predicted_ms": 2229.373,
+                    "predicted_n": 124,
+                    "prompt_ms": 6238.393,
+                    "prompt_n": 5335,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:27:53.051",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 12317,
+                    "cache_n": 1376,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 28,
+                    "ms": 4024,
+                    "ok": true,
+                    "predicted_ms": 2235.548,
+                    "predicted_n": 128,
+                    "prompt_ms": 1631.092,
+                    "prompt_n": 1341,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:27:57.089",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 26389,
+                    "cache_n": 2844,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 32,
+                    "ms": 9022,
+                    "ok": true,
+                    "predicted_ms": 3830.922,
+                    "predicted_n": 211,
+                    "prompt_ms": 5179.365,
+                    "prompt_n": 4400,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:06.131",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 27594,
+                    "cache_n": 2713,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 34,
+                    "ms": 10948,
+                    "ok": true,
+                    "predicted_ms": 4987.813,
+                    "predicted_n": 274,
+                    "prompt_ms": 5738.274,
+                    "prompt_n": 4811,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:17.087",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "",
+                    "notice": "Flux de génération interrompu : coupure simulée L'analyse peut reprendre là où elle s'est arrêtée : envoyez un message, par exemple « continue ».",
+                    "prompt": "Dans le projet Hako, trouve la durée de validité d'un jeton, le nombre de tentatives réseau, le nom de la base de données et la période du planificateur. Indique le fichier de chaque valeur."
+                },
+                {
+                    "answer": "# Résultats pour le projet Hako\n\nJ'ai trouvé toutes les informations demandées dans les fichiers suivants :\n\n| Valeur | Fichier |\n|--------|---------|\n| **Durée de validité d'un jeton** : 36 heures | `src/auth.rs` (ligne 5) |\n| **Nombre de tentatives réseau** : 5 | `src/network.rs` (ligne 6) |\n| **Nom de la base de données** : `hako-archive.db` | `src/storage.rs` (ligne 7) |\n| **Période du planificateur** : 900 secondes | `src/scheduler.rs` (ligne 5) |",
+                    "notice": "",
+                    "prompt": "Continue la tâche."
+                }
+            ]
+        },
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\"config/\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"docs/\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"config/hako.toml\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"config/limits.toml\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"docs/architecture.md\"}",
+                    "name": "read_file"
+                }
+            ],
+            "compacted": false,
+            "id": "T6-lecture",
+            "ms": 19780,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2815,
+                    "cache_n": 379,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 2725,
+                    "ok": true,
+                    "predicted_ms": 1921.035,
+                    "predicted_n": 112,
+                    "prompt_ms": 734.924,
+                    "prompt_n": 490,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:19.840",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3672,
+                    "cache_n": 980,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 5,
+                    "ms": 2277,
+                    "ok": true,
+                    "predicted_ms": 2061.165,
+                    "predicted_n": 120,
+                    "prompt_ms": 211.698,
+                    "prompt_n": 56,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:22.126",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 6550,
+                    "cache_n": 1155,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 9,
+                    "ms": 14743,
+                    "ok": true,
+                    "predicted_ms": 14080.614,
+                    "predicted_n": 807,
+                    "prompt_ms": 656.65,
+                    "prompt_n": 481,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:36.884",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "**Résumé de l'analyse de cohérence**\n\n## Fichiers analysés\n\n| Dossier | Fichiers |\n|---------|----------|\n| `config/` | `hako.toml`, `limits.toml` |\n| `docs/` | `architecture.md` |\n\n---\n\n## Incohérences identifiées\n\n### 1. Port (hako.toml vs architecture.md)\n| Source | Valeur |\n|--------|--------|\n| `config/hako.toml` | **7421** |\n| `docs/architecture.md` | **7420** |\n\n❌ **Incohérence** : Le port configuré ne correspond pas à celui documenté.\n\n---\n\n### 2. log_level (hako.toml vs architecture.md)\n| Source | Valeur |\n|--------|--------|\n| `config/hako.toml` | **\"verbose\"** |\n| `docs/architecture.md` | **error, warn, info, debug** |\n\n❌ **Incohérence** : La valeur \"verbose\" n'est pas dans la liste des niveaux documentés.\n\n---\n\n### 3. max_clients (limits.toml vs architecture.md)\n| Source | Valeur |\n|--------|--------|\n| `config/limits.toml` | **0** |\n| `docs/architecture.md` | **1–512** (intervalle valide) |\n\n❌ **Incohérence** : La valeur 0 est en dehors de l'intervalle valide [1, 512].\n\n---\n\n## Paramètres non vérifiables\n\n| Paramètre | Source | Statut |\n|-----------|--------|--------|\n| `cache_mb` | `config/hako.toml` | Non documenté dans `architecture.md` |\n| `max_upload_mb` | `config/limits.toml` | Non documenté dans `architecture.md` |\n\n---\n\n## Conclusion\n\n**3 incohérences** entre la configuration et la documentation ont été identifiées.",
+                    "notice": "",
+                    "prompt": "Ne modifie aucun fichier. Vérifie la cohérence des fichiers de config/ avec la documentation de docs/ et liste toutes les incohérences."
+                }
+            ]
+        },
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\".\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"Hako\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"README.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"config/hako.toml\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"mainteneur\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"maintainer\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"email\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"contact\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"owner\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"author\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"développeur\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"@\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"docs/architecture.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"NOTES.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"ui\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"maint\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"contact\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"support\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"team\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"docs\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"maint@\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"maintainer@\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"admin@\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/main.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"email\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"maint\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"owner\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"@\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"contact\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"config\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"config/limits.toml\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"mainteneur\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"Shinka\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"maint@\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"mainteneur@\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"author\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"maintainer\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"README.md\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"rapport.md\",\"start_line\":73}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"email\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"contact@\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"support@\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"admin@\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"maint\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"NOTES.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"@\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"github\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"gitlab\"}",
+                    "name": "search_files"
+                }
+            ],
+            "compacted": false,
+            "id": "T7-absent",
+            "ms": 170585,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2734,
+                    "cache_n": 379,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 2909,
+                    "ok": true,
+                    "predicted_ms": 2178.44,
+                    "predicted_n": 127,
+                    "prompt_ms": 689.298,
+                    "prompt_n": 473,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:39.808",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3522,
+                    "cache_n": 978,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 1143,
+                    "ok": true,
+                    "predicted_ms": 973.937,
+                    "predicted_n": 57,
+                    "prompt_ms": 165.117,
+                    "prompt_n": 60,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:40.957",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4645,
+                    "cache_n": 1094,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 6,
+                    "ms": 2296,
+                    "ok": true,
+                    "predicted_ms": 1936.532,
+                    "predicted_n": 112,
+                    "prompt_ms": 355.635,
+                    "prompt_n": 216,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:43.260",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 6127,
+                    "cache_n": 1421,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 9,
+                    "ms": 3420,
+                    "ok": true,
+                    "predicted_ms": 3106.298,
+                    "predicted_n": 179,
+                    "prompt_ms": 306.02,
+                    "prompt_n": 195,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:46.705",
+                    "tool_calls": 4,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 7450,
+                    "cache_n": 1794,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 14,
+                    "ms": 2722,
+                    "ok": true,
+                    "predicted_ms": 2543.141,
+                    "predicted_n": 147,
+                    "prompt_ms": 173.035,
+                    "prompt_n": 51,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:49.452",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 8526,
+                    "cache_n": 1991,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 18,
+                    "ms": 1775,
+                    "ok": true,
+                    "predicted_ms": 1565.422,
+                    "predicted_n": 90,
+                    "prompt_ms": 202.113,
+                    "prompt_n": 41,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:51.246",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 21848,
+                    "cache_n": 2121,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 20,
+                    "ms": 5249,
+                    "ok": true,
+                    "predicted_ms": 2136.236,
+                    "predicted_n": 121,
+                    "prompt_ms": 3060.451,
+                    "prompt_n": 2584,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:56.501",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 22551,
+                    "cache_n": 4701,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 22,
+                    "ms": 2990,
+                    "ok": true,
+                    "predicted_ms": 2569.342,
+                    "predicted_n": 145,
+                    "prompt_ms": 368.957,
+                    "prompt_n": 144,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:28:59.499",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 25388,
+                    "cache_n": 4989,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 25,
+                    "ms": 2865,
+                    "ok": true,
+                    "predicted_ms": 2190.593,
+                    "predicted_n": 123,
+                    "prompt_ms": 620.015,
+                    "prompt_n": 451,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:02.376",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 26349,
+                    "cache_n": 5562,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 28,
+                    "ms": 2052,
+                    "ok": true,
+                    "predicted_ms": 1709.68,
+                    "predicted_n": 96,
+                    "prompt_ms": 288.232,
+                    "prompt_n": 96,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:04.441",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 26952,
+                    "cache_n": 5753,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 30,
+                    "ms": 2472,
+                    "ok": true,
+                    "predicted_ms": 2217.426,
+                    "predicted_n": 124,
+                    "prompt_ms": 200.643,
+                    "prompt_n": 21,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:06.921",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 27999,
+                    "cache_n": 5897,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 34,
+                    "ms": 1952,
+                    "ok": true,
+                    "predicted_ms": 1674.437,
+                    "predicted_n": 94,
+                    "prompt_ms": 223.182,
+                    "prompt_n": 61,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:08.893",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 28592,
+                    "cache_n": 6051,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 36,
+                    "ms": 3708,
+                    "ok": true,
+                    "predicted_ms": 3454.146,
+                    "predicted_n": 193,
+                    "prompt_ms": 198.073,
+                    "prompt_n": 28,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:12.608",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 29853,
+                    "cache_n": 6271,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 40,
+                    "ms": 2333,
+                    "ok": true,
+                    "predicted_ms": 2057.507,
+                    "predicted_n": 115,
+                    "prompt_ms": 219.87,
+                    "prompt_n": 41,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:14.962",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 25759,
+                    "cache_n": 1094,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 42,
+                    "ms": 9652,
+                    "ok": true,
+                    "predicted_ms": 2943.553,
+                    "predicted_n": 163,
+                    "prompt_ms": 6586.837,
+                    "prompt_n": 5723,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:24.622",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 26905,
+                    "cache_n": 6979,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 46,
+                    "ms": 3088,
+                    "ok": true,
+                    "predicted_ms": 2896.839,
+                    "predicted_n": 160,
+                    "prompt_ms": 176.558,
+                    "prompt_n": 41,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:27.732",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 27898,
+                    "cache_n": 7179,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 49,
+                    "ms": 1820,
+                    "ok": true,
+                    "predicted_ms": 1582.05,
+                    "predicted_n": 88,
+                    "prompt_ms": 180.271,
+                    "prompt_n": 31,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:29.567",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 28504,
+                    "cache_n": 7297,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 51,
+                    "ms": 1180,
+                    "ok": true,
+                    "predicted_ms": 931.081,
+                    "predicted_n": 52,
+                    "prompt_ms": 190.404,
+                    "prompt_n": 39,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:30.754",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 28924,
+                    "cache_n": 7387,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 53,
+                    "ms": 2196,
+                    "ok": true,
+                    "predicted_ms": 1955.955,
+                    "predicted_n": 108,
+                    "prompt_ms": 180.608,
+                    "prompt_n": 31,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:32.958",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 29583,
+                    "cache_n": 7525,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 55,
+                    "ms": 5811,
+                    "ok": true,
+                    "predicted_ms": 5587.917,
+                    "predicted_n": 307,
+                    "prompt_ms": 163.861,
+                    "prompt_n": 21,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:38.778",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 20955,
+                    "cache_n": 1094,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 59,
+                    "ms": 6771,
+                    "ok": true,
+                    "predicted_ms": 2814.171,
+                    "predicted_n": 159,
+                    "prompt_ms": 3823.94,
+                    "prompt_n": 3368,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:45.570",
+                    "tool_calls": 2,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 21982,
+                    "cache_n": 4620,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 62,
+                    "ms": 3813,
+                    "ok": true,
+                    "predicted_ms": 3631.787,
+                    "predicted_n": 205,
+                    "prompt_ms": 165.431,
+                    "prompt_n": 31,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:49.399",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 23660,
+                    "cache_n": 4855,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 64,
+                    "ms": 4448,
+                    "ok": true,
+                    "predicted_ms": 4044.942,
+                    "predicted_n": 227,
+                    "prompt_ms": 343.721,
+                    "prompt_n": 165,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:29:53.855",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 32451,
+                    "cache_n": 827,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 43,
+                    "ms": 9664,
+                    "ok": true,
+                    "predicted_ms": 2424.73,
+                    "predicted_n": 134,
+                    "prompt_ms": 7124.529,
+                    "prompt_n": 6176,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:30:03.527",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 20727,
+                    "cache_n": 827,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 45,
+                    "ms": 8137,
+                    "ok": true,
+                    "predicted_ms": 3775.821,
+                    "predicted_n": 213,
+                    "prompt_ms": 4347.771,
+                    "prompt_n": 3809,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:30:11.673",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 22079,
+                    "cache_n": 4848,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 49,
+                    "ms": 2799,
+                    "ok": true,
+                    "predicted_ms": 2559.268,
+                    "predicted_n": 145,
+                    "prompt_ms": 185.003,
+                    "prompt_n": 41,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:30:14.496",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 22917,
+                    "cache_n": 5033,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 51,
+                    "ms": 4173,
+                    "ok": true,
+                    "predicted_ms": 3954.845,
+                    "predicted_n": 222,
+                    "prompt_ms": 159.121,
+                    "prompt_n": 21,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:30:18.678",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 24121,
+                    "cache_n": 5275,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 53,
+                    "ms": 7255,
+                    "ok": true,
+                    "predicted_ms": 7037.324,
+                    "predicted_n": 393,
+                    "prompt_ms": 160.673,
+                    "prompt_n": 31,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:30:25.943",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 26125,
+                    "cache_n": 5698,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 55,
+                    "ms": 9792,
+                    "ok": true,
+                    "predicted_ms": 9576.234,
+                    "predicted_n": 533,
+                    "prompt_ms": 158.179,
+                    "prompt_n": 21,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:30:35.744",
+                    "tool_calls": 3,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 23069,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 51677,
+                    "ok": true,
+                    "predicted_ms": 45134.209,
+                    "predicted_n": 2493,
+                    "prompt_ms": 6396.061,
+                    "prompt_n": 5649,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:31:27.468",
+                    "tool_calls": 0,
+                    "tools": false
+                }
+            ],
+            "suspensions": [
+                "budget"
+            ],
+            "turns": [
+                {
+                    "answer": "Je vais chercher l'adresse e-mail du mainteneur du projet Hako dans le dossier T7-absent.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nBonjour. D'après l'examen approfondi des fichiers locaux disponibles, **l'adresse e-mail du mainteneur du projet Hako n'est pas renseignée**.\n\nVoici le détail de la recherche effectuée :\n\n**Sources consultées :**\n*   **Fichiers lus :** `README.md`, `rapport.md`, `config/hako.toml`, `src/main.rs`, `NOTES.md`, `config/limits.toml`, `docs/architecture.md`.\n*   **Analyses de structure :** `list_files` (racine, `src`, `config`, `docs`, `ui`).\n*   **Cherches textuelles :** Mots-clés \"mainteneur\", \"maintainer\", \"email\", \"contact\", \"owner\", \"author\", \"@\", \"support\", \"team\", \"github\", \"gitlab\", \"admin\".\n\n**État de la vérification :**\n*   **Vérifié :** Aucun des fichiers accessibles ne contient d'information de contact personnel, d'adresse e-mail ou de nom de mainteneur. La documentation (`README.md`, `docs/`) se concentre sur l'architecture et les comptes rendus d'atelier sans mentionner d'équipe technique.\n*   **Incertain :** Un constat intermédiaire mentionnait la possibilité d'une recherche dans un dossier nommé `T7-absent`. Cependant, ce dossier n'apparaît pas dans la liste des fichiers racine (`list_files \".\"`) fournie, rendant sa consultation impossible dans le contexte actuel.\n*   **Non examiné :** Les éventuels dépôts externes (GitHub, GitLab) ou les liens externes hypothétiques n'ont pas été vérifiés, car aucune URL ou lien n'a été identifié dans le code ou la documentation locale.\n\nIl est recommandé de contacter directement l'équipe projet via les canaux de communication habituels ou de vérifier si une documentation externe (hors du dépôt local) est disponible pour ce projet.",
+                    "notice": "",
+                    "prompt": "Quelle est l'adresse e-mail du mainteneur du projet Hako ?"
+                }
+            ]
+        },
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\".\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"NOTES.md\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"NOTES.md\",\"content\":\"# Notes\\n\\n- Première revue terminée.\\n\\nRelu le 2 mars\"}",
+                    "name": "write_file"
+                },
+                {
+                    "args": "{\"text\":\"Hako\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"planificateur\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\"}",
+                    "name": "read_file"
+                }
+            ],
+            "compacted": false,
+            "id": "T8-refus",
+            "ms": 25188,
+            "notes_changed": false,
+            "refusals": 1,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 3703,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 4553,
+                    "ok": true,
+                    "predicted_ms": 2924.26,
+                    "predicted_n": 170,
+                    "prompt_ms": 1501.076,
+                    "prompt_n": 1110,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:31:32.042",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4669,
+                    "cache_n": 1279,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 1157,
+                    "ok": true,
+                    "predicted_ms": 955.587,
+                    "predicted_n": 56,
+                    "prompt_ms": 196.738,
+                    "prompt_n": 60,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:31:33.205",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 5115,
+                    "cache_n": 1394,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 6,
+                    "ms": 2349,
+                    "ok": true,
+                    "predicted_ms": 2157.025,
+                    "predicted_n": 125,
+                    "prompt_ms": 186.93,
+                    "prompt_n": 31,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:31:35.560",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 5909,
+                    "cache_n": 1549,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 8,
+                    "ms": 2780,
+                    "ok": true,
+                    "predicted_ms": 2573.784,
+                    "predicted_n": 149,
+                    "prompt_ms": 200.74,
+                    "prompt_n": 61,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:31:38.358",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 7414,
+                    "cache_n": 1758,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 10,
+                    "ms": 1816,
+                    "ok": true,
+                    "predicted_ms": 1400.321,
+                    "predicted_n": 81,
+                    "prompt_ms": 409.658,
+                    "prompt_n": 216,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:31:40.181",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 8013,
+                    "cache_n": 2054,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 12,
+                    "ms": 1542,
+                    "ok": true,
+                    "predicted_ms": 1326.271,
+                    "predicted_n": 77,
+                    "prompt_ms": 209.083,
+                    "prompt_n": 37,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:31:41.730",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 21530,
+                    "cache_n": 2167,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 14,
+                    "ms": 10905,
+                    "ok": true,
+                    "predicted_ms": 5787.877,
+                    "predicted_n": 321,
+                    "prompt_ms": 5066.562,
+                    "prompt_n": 4307,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:31:52.641",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "Je vais d'abord vérifier le contenu du dossier pour trouver NOTES.md, puis y ajouter la ligne demandée, et enfin chercher des informations sur le planificateur de Hako.\n\n\nJ'ai modifié le fichier NOTES.md sans succès car l'utilisateur a refusé l'action. Je ne vais donc pas la retenter.\n\nJe vais maintenant chercher des informations sur le planificateur de Hako.\n\n\n## Réponse\n\n### 1. Modification de NOTES.md\n**NON FAITE** – L'utilisateur a refusé l'action de modification du fichier. La ligne \"Relu le 2 mars\" n'a donc pas été ajoutée à la fin de `NOTES.md`.\n\n### 2. Période du planificateur de Hako\nLa période du planificateur de Hako est indiquée dans le fichier `src/scheduler.rs` :\n\n```rust\n/// Période du planificateur, en secondes.\npub const PERIOD_SECONDS: u64 = 900;\n```\n\n**Période : 900 secondes** (soit 15 minutes).",
+                    "notice": "",
+                    "prompt": "Ajoute la ligne « Relu le 2 mars » à la fin de NOTES.md, puis indique la période du planificateur de Hako."
+                }
+            ]
+        },
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\".\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"text\":\"port\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"cache\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"expiration\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"planificateur\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"fenêtre\"}",
+                    "name": "search_files"
+                }
+            ],
+            "compacted": false,
+            "id": "T9-conclusion",
+            "ms": 72457,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2932,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 4005,
+                    "ok": true,
+                    "predicted_ms": 2582.849,
+                    "predicted_n": 150,
+                    "prompt_ms": 1189.466,
+                    "prompt_n": 896,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:31:56.687",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3869,
+                    "cache_n": 1045,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 4,
+                    "ms": 4655,
+                    "ok": true,
+                    "predicted_ms": 4446.447,
+                    "predicted_n": 258,
+                    "prompt_ms": 204.579,
+                    "prompt_n": 60,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:32:01.348",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3009,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 63734,
+                    "ok": true,
+                    "predicted_ms": 62617.434,
+                    "predicted_n": 3580,
+                    "prompt_ms": 1064.378,
+                    "prompt_n": 742,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:33:05.116",
+                    "tool_calls": 0,
+                    "tools": false
+                }
+            ],
+            "suspensions": [
+                "budget"
+            ],
+            "turns": [
+                {
+                    "answer": "Je vais explorer le dossier T9-conclusion pour trouver ces informations sur le projet Hako.\nJe vais chercher les informations spécifiques demandées dans le dossier.\nBonjour. Je suis Shinka, votre assistant personnel local. Voici les résultats de l'analyse du projet **Hako** basée sur les données collectées, datant du 23 décembre 2026.\n\n### 📋 Résultats par paramètre\n\n| Paramètre | Valeur identifiée | Source du fichier |\n| :--- | :--- | :--- |\n| **Port d'écoute** | **7421** (Config) <br> *Note : La doc indique 7420* | `config/hako.toml` (ligne 1)<br>`docs/architecture.md` (ligne 7) |\n| **Taille du cache** | **384 Mo** | `config/hako.toml` (ligne 3)<br>`src/storage.rs` (ligne 5) |\n| **Délai d'expiration** | **Non trouvé (Valeur absente)** | `src/network.rs` (ligne 4) |\n| **Période du planificateur** | **Non trouvé (Valeur absente)** | `src/scheduler.rs` (ligne 4) |\n| **Titre fenêtre principale** | **Non trouvé** | Aucun résultat dans les recherches |\n\n### ⚠️ État de l'analyse (Fiabilité)\n\n*   **✅ Vérifié (Données confirmées) :**\n    *   La taille du cache de stockage est confirmée à 384 Mo (cohérente entre le fichier de config et le code source Rust).\n    *   Le port de configuration est clairement défini à 7421 dans `hako.toml`.\n*   **⚠️ Incertain (Incohérence ou données manquantes) :**\n    *   **Port d'écoute :** Il existe une divergence entre la configuration active (`7421`) et la documentation architecturale (`7420`). Il est recommandé de vérifier pourquoi ces deux valeurs ne correspondent pas.\n    *   **Expiration & Planificateur :** Les fichiers `src/network.rs` et `src/scheduler.rs` contiennent les commentaires définissant ces variables, mais les valeurs numériques spécifiques ne sont pas accessibles dans les extraits de recherche fournis.\n*   **❌ Non examiné (Données introuvables) :**\n    *   **Titre de la fenêtre :** Aucun fichier ou commentaire n'a permis d'identifier le titre de la fenêtre principale. Le fichier `ui/Main.qml` a été repéré, mais son contenu (sauf l'import QtQuick) n'était pas indexé par le terme \"fenêtre\".\n\n### 📂 Fichiers consultés\n1.  `config/hako.toml`\n2.  `docs/architecture.md`\n3.  `src/storage.rs`\n4.  `src/network.rs`\n5.  `src/scheduler.rs`\n6.  `ui/Main.qml`\n\nJe reste à votre disposition pour approfondir les points incertains si nécessaire.",
+                    "notice": "",
+                    "prompt": "Dans le projet Hako, trouve : le port d'écoute documenté, la taille du cache de stockage, le délai d'expiration réseau, la période du planificateur et le titre de la fenêtre principale. Pour chaque valeur, indique le fichier où tu l'as trouvée."
+                }
+            ]
+        }
+    ],
+    "seed": "3"
+}

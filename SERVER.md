@@ -22,6 +22,8 @@ GET /v1/models, POST /v1/completions et POST /v1/chat/completions. La consultati
 
 L’API accepte `tools`, `tool_calls` et le rôle `tool` au format OpenAI. Elle les transmet sans rien exécuter.
 
+Après 30 minutes, le serveur retire la connexion HTTP réutilisable dès que sa réponse en cours est terminée. En cas de coupure, les diagnostics du relais sont écrits sur stderr. L’interface de bureau retransmet sur son propre stderr celui du serveur et de llama-server. Pour conserver ce journal lors d’un lancement manuel, lancez `shinka-ui 2>shinka-session.log` depuis un terminal. Avec le service systemd utilisateur, consultez `journalctl --user -u shinka.service`.
+
 `shinka serve --profile ID --activate` démarre un profil et le retient pour les démarrages suivants.
 
 `reasoning_effort` (none, low, medium, high), `thinking_budget_tokens` et `timings_per_token` sont acceptés. `none` coupe la réflexion, y compris pour gpt-oss. `serve --context N` réduit le contexte sans nouveau réglage.

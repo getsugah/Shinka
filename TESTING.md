@@ -1,5 +1,32 @@
 # Validation
 
+## Consolidation 0.19
+
+Référence 0.18.5 et version modulaire sur Kaji, Debian 13 et llama.cpp b13530. `cargo test --locked` compte 36 réussites et 5 cas ignorés. Les contrôles natifs des discussions, de la lecture paginée et du web réussissent. Le parcours CLI/API charge un profil issu de l’autotuner, génère sur HTTP et TLS, et vérifie les restrictions du serveur. Les tests SQLite couvrent la mémoire et Yume, y compris reprise, oubli, provenance et annulation. Le banc Qt hors écran vérifie les discussions temporaires, les permissions et le budget d’outils. Un nouveau contrôle vérifie que le compactage transmet le résumé avec le message suivant.
+
+Le parcours web utilise une génération réelle et vérifie le flux, les origines, l’historique et le pilotage du moteur. Shikō reste chargé au redémarrage du principal Vulkan et se décharge indépendamment. Avec Qwen2.5 1.5B Q4_K_M sur CPU, son RSS au repos est d’environ 1 760 Mio, la VRAM observée est nulle et aucun tick CPU n’est comptabilisé pendant une seconde. Avant/après, le débit du résident seul est de 29,46 / 29,23 tok/s et celui en génération simultanée de 29,66 / 27,67 tok/s. Une seule mesure par condition donne un contrôle de coexistence avec une variabilité non quantifiée.
+
+Comparaison CLI CPU sur stories260K déjà en cache, même moteur, contexte 512, 128 tokens, cinq répétitions dans chacune des quatre séries intercalées. Les valeurs sont des médianes de série en tok/s.
+
+| Mesure | 0.18.5 A1 | Modulaire B1 | Modulaire B2 | 0.18.5 A2 |
+|---|---:|---:|---:|---:|
+| Génération | 6 322 | 6 256 | 6 334 | 6 398 |
+| Traitement du prompt | 46 377 | 46 377 | 46 377 | 45 714 |
+
+L’écart entre les moyennes des deux médianes est de −1,0 % en génération et +0,7 % en traitement du prompt. Ce test contrôle le chemin de calcul headless sur un petit modèle. Il ne quantifie pas le coût à contexte long ni la latence perçue dans le bureau.
+
+L’essai facultatif avec Qwen2.5 1.5B Q4_K_M reproduit le même échec sémantique sur la référence 0.18.5 et sur la version modulaire. Le modèle lit le fichier, la session se suspend après un appel et la conclusion est générée sans nouvel outil, mais le modèle ne restitue pas le code de contrôle exact. L’assertion demeure en place. Le GGUF téléchargé a été supprimé.
+
+Les quatre DEB et les quatre RPM ont été construits. Les DEB extraits sur Debian 13 passent la vérification de démarrage Qt hors écran et le parcours CLI/API HTTP et TLS avec le moteur emballé. Les métadonnées et le contenu du RPM graphique confirment la présence des nouveaux modules QML et JavaScript. L’installation du RPM sur Fedora reste à tester.
+
+## Missions de référence des consignes
+
+`tests/missions.py` crée un projet fictif déterministe (Hako) et huit missions : question simple, analyse de plusieurs fichiers, lecture paginée, compactage forcé, coupure simulée puis reprise, lecture seule, information absente et refus d’accord. `SHINKA_MISSION_TEST_MODEL=/chemin/model.gguf SHINKA_MISSION_OUTPUT=résultat.json bash tests/memory-chat.sh` les exécute par le chemin QML et le bridge réels, avec un llama-server lancé avec les options de `src/server.rs`. La graine est fixée par `SHINKA_MISSION_SEED` et la température reste celle de la discussion. `SHINKA_MISSION_ARGS` complète les options du moteur, `SHINKA_MISSION_ONLY` restreint les missions et `SHINKA_MISSIONS_ONLY=1` saute les contrôles déterministes. Le contrôle déterministe mesure aussi la part de chaque requête qui reprend à l’identique le début de la précédente (au moins 30 % dans un contexte de 2 048). Dans les journaux de llama.cpp, `f_keep` indique la part du cache réellement conservée. T9 reprend la question de T2 avec six étapes pour forcer la suspension puis la conclusion. `missions.py score` évalue un résultat, `missions.py compare A… -- B…` compare deux séries.
+
+`SHINKA_TRACE=/chemin/trace.jsonl` active dans le client Qt une ligne par requête d’inférence, avec la taille de la requête, la raison de fin, la durée et les compteurs `prompt_n`, `cache_n` et `predicted_n`. Aucun contenu de discussion n’y est écrit.
+
+Sur Kaji, llama.cpp b13530, RX 6700 XT/Vulkan, contexte 16 384, trois graines par variante, Qwen3.5 9B Q4_K_M et gpt-oss 20B MXFP4. Les résultats bruts et évalués sont dans `references/instructions/`. À température 0, trois répétitions donnaient des résultats identiques, mais Qwen3.5 y entrait dans des boucles de réflexion jusqu’à la limite de génération : le banc conserve donc la température de l’application. Gemma 4 12B Q4_K_M fait planter llama-server b13530 (`free(): invalid pointer`) quand la requête contient le `reasoning_content` d’un tour d’outil précédent. Le crash est reproductible sur une requête isolée et disparaît sans ce champ. Les GGUF des essais sont vérifiés par SHA-256 et conservés tant que d’autres étapes en ont besoin. T4 vérifie aussi que la réponse suivant le compactage respecte la consigne de langue donnée au premier message.
+
 ## Budget d’outils
 
 `bash tests/memory-chat.sh` exerce le QML et le bridge natif. Le test couvre un lot de 21 appels en Standard, la pause au 20e, la reprise du dernier appel avec son contexte, la conservation de la réponse partielle et du préréglage, le maintien des validations d’écriture et du niveau d’accès réseau, la boucle, la conclusion sans outils, l’annulation et le plafond à 300. `bash tests/discussions.sh` vérifie également la conservation du réglage lorsqu’un client réécrit les messages.

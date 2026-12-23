@@ -1,0 +1,318 @@
+{
+    "context": 16384,
+    "label": "étape 4",
+    "model": "Qwen3.5-9B-Q4_K_M.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"text\":\"jeton\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"tentatives\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"base de données\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"planificateur\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"réseau\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"retry\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/auth.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\"}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/auth.rs\",\"start_line\":317}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\",\"start_line\":314}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"connexion\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"reconnect\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"retry_count\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/auth.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"path\":\"src/scheduler.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"tentative\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"retry\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/auth.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"TOKEN\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"MAX\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"COUNT\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                },
+                {
+                    "args": "{\"text\":\"reconnect_attempts\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"network_retries\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"max_retries\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"attempts\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"retries\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"text\":\"timeout\"}",
+                    "name": "search_files"
+                },
+                {
+                    "args": "{\"path\":\"config/limits.toml\"}",
+                    "name": "read_file"
+                }
+            ],
+            "calls_before_interrupt": 4,
+            "compacted": false,
+            "id": "T5-reprise",
+            "ms": 82011,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2872,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 2,
+                    "ms": 7794,
+                    "ok": true,
+                    "predicted_ms": 5481.861,
+                    "predicted_n": 273,
+                    "prompt_ms": 2307.017,
+                    "prompt_n": 884,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:25:32.709",
+                    "tool_calls": 4,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4764,
+                    "cache_n": 880,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 8,
+                    "ms": 5613,
+                    "ok": true,
+                    "predicted_ms": 5110.069,
+                    "predicted_n": 295,
+                    "prompt_ms": 497.96,
+                    "prompt_n": 237,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:25:38.356",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 20124,
+                    "cache_n": 1411,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 14,
+                    "ms": 10504,
+                    "ok": true,
+                    "predicted_ms": 5313.219,
+                    "predicted_n": 296,
+                    "prompt_ms": 5139.035,
+                    "prompt_n": 4491,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:25:48.887",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 24189,
+                    "cache_n": 1113,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 20,
+                    "ms": 11374,
+                    "ok": true,
+                    "predicted_ms": 4318.845,
+                    "predicted_n": 238,
+                    "prompt_ms": 6898.267,
+                    "prompt_n": 6035,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:26:00.289",
+                    "tool_calls": 5,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 24478,
+                    "cache_n": 1113,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 26,
+                    "ms": 12272,
+                    "ok": true,
+                    "predicted_ms": 5553.973,
+                    "predicted_n": 307,
+                    "prompt_ms": 6591.364,
+                    "prompt_n": 5742,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:26:12.593",
+                    "tool_calls": 4,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 26677,
+                    "cache_n": 1113,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 31,
+                    "ms": 13031,
+                    "ok": true,
+                    "predicted_ms": 5673.892,
+                    "predicted_n": 312,
+                    "prompt_ms": 7284.729,
+                    "prompt_n": 6329,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:26:25.648",
+                    "tool_calls": 4,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 28631,
+                    "cache_n": 1113,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 8192,
+                    "messages": 36,
+                    "ms": 12967,
+                    "ok": true,
+                    "predicted_ms": 5094.067,
+                    "predicted_n": 280,
+                    "prompt_ms": 7739.421,
+                    "prompt_n": 6704,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:26:38.645",
+                    "tool_calls": 4,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 17599,
+                    "cache_n": 1113,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 8192,
+                    "messages": 41,
+                    "ms": 8238,
+                    "ok": true,
+                    "predicted_ms": 4847.641,
+                    "predicted_n": 274,
+                    "prompt_ms": 3254.168,
+                    "prompt_n": 2823,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T15:26:46.908",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "Je vais chercher ces informations spécifiques dans le dossier « T5-reprise ». Je commence par rechercher les termes clés un par un.",
+                    "notice": "Flux de génération interrompu : coupure simulée L'analyse peut reprendre là où elle s'est arrêtée : envoyez un message, par exemple « continue ».",
+                    "prompt": "Dans le projet Hako, trouve la durée de validité d'un jeton, le nombre de tentatives réseau, le nom de la base de données et la période du planificateur. Indique le fichier de chaque valeur."
+                },
+                {
+                    "answer": "Je dois lire les fichiers pour obtenir les valeurs exactes. Pour \"tentatives réseau\", je cherche avec d'autres termes.\nJe dois lire les suites des fichiers et chercher d'autres termes pour \"tentatives réseau\".\nJe dois lire les début des fichiers pour trouver les constantes. Cherchons d'autres termes.\nJ'ai trouvé la période du planificateur. Je dois lire auth.rs et storage.rs plus complètement, et chercher d'autres termes pour \"tentatives réseau\".\nJ'ai trouvé la durée de validité du jeton. Je dois lire storage.rs pour la base de données et chercher d'autres termes pour les tentatives réseau.\nJ'ai trouvé le nom de la base de données. Je dois chercher le nombre de tentatives réseau avec d'autres termes.\nVoici les informations demandées pour le projet Hako :\n\n| Valeur | Fichier | Ligne |\n|--------|---------|-------|\n| Durée de validité d'un jeton : **36 heures** | `src/auth.rs` | 5 |\n| Nombre de tentatives réseau : **5** | `src/network.rs` | 6 |\n| Nom de la base de données : **hako-archive.db** | `src/storage.rs` | 7 |\n| Période du planificateur : **900 secondes** | `src/scheduler.rs` | 5 |",
+                    "notice": "",
+                    "prompt": "Continue la tâche."
+                }
+            ]
+        }
+    ],
+    "seed": "1"
+}

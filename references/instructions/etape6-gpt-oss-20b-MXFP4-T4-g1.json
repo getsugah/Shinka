@@ -1,0 +1,165 @@
+{
+    "context": 16384,
+    "label": "étape 6",
+    "model": "gpt-oss-20b-MXFP4.gguf",
+    "scenarios": [
+        {
+            "calls": [
+                {
+                    "args": "{\"path\":\"src\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"src\"}",
+                    "name": "list_files"
+                },
+                {
+                    "args": "{\"path\":\"src/storage.rs\",\"start_line\":1}",
+                    "name": "read_file"
+                }
+            ],
+            "compacted": true,
+            "id": "T4-compact",
+            "ms": 12440,
+            "notes_changed": false,
+            "refusals": 0,
+            "requests": [
+                {
+                    "browser": false,
+                    "bytes": 2849,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 2,
+                    "ms": 2599,
+                    "ok": true,
+                    "predicted_ms": 1228.864,
+                    "predicted_n": 72,
+                    "prompt_ms": 1363.846,
+                    "prompt_n": 622,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:55:31.017",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 3478,
+                    "cache_n": 676,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 4096,
+                    "messages": 4,
+                    "ms": 2212,
+                    "ok": true,
+                    "predicted_ms": 1987.106,
+                    "predicted_n": 187,
+                    "prompt_ms": 220.339,
+                    "prompt_n": 82,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:55:33.235",
+                    "tool_calls": 0,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 1615,
+                    "cache_n": 0,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 1500,
+                    "messages": 3,
+                    "ms": 2118,
+                    "ok": true,
+                    "predicted_ms": 1388.718,
+                    "predicted_n": 133,
+                    "prompt_ms": 715.583,
+                    "prompt_n": 346,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:55:35.373",
+                    "tool_calls": 0,
+                    "tools": false
+                },
+                {
+                    "browser": false,
+                    "bytes": 3610,
+                    "cache_n": 578,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 2,
+                    "ms": 1186,
+                    "ok": true,
+                    "predicted_ms": 838.929,
+                    "predicted_n": 79,
+                    "prompt_ms": 330.861,
+                    "prompt_n": 215,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:55:36.570",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 4279,
+                    "cache_n": 854,
+                    "error": "",
+                    "finish": "tool_calls",
+                    "max_tokens": 4096,
+                    "messages": 4,
+                    "ms": 733,
+                    "ok": true,
+                    "predicted_ms": 530.897,
+                    "predicted_n": 45,
+                    "prompt_ms": 197.376,
+                    "prompt_n": 82,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:55:37.310",
+                    "tool_calls": 1,
+                    "tools": true
+                },
+                {
+                    "browser": false,
+                    "bytes": 11142,
+                    "cache_n": 956,
+                    "error": "",
+                    "finish": "stop",
+                    "max_tokens": 4096,
+                    "messages": 6,
+                    "ms": 3520,
+                    "ok": true,
+                    "predicted_ms": 1600.412,
+                    "predicted_n": 148,
+                    "prompt_ms": 1911.499,
+                    "prompt_n": 2110,
+                    "status": 200,
+                    "stopped": false,
+                    "time": "2026-12-23T16:55:40.838",
+                    "tool_calls": 0,
+                    "tools": true
+                }
+            ],
+            "suspensions": [
+            ],
+            "turns": [
+                {
+                    "answer": "- **auth.rs**: Handles user authentication, including login, registration, and token management, ensuring secure access control across the application.  \n- **main.rs**: Serves as the entry point of the program, initializing core services, configuring routes, and launching the runtime environment.  \n- **network.rs**: Manages all network-related operations, such as establishing connections, sending and receiving data packets, and handling protocol-specific logic.  \n- **scheduler.rs**: Implements task scheduling, orchestrating timed or event‑driven jobs to run at appropriate intervals or in response to triggers.  \n- **storage.rs**: Provides data persistence, offering CRUD operations for storing and retrieving application data from the underlying database or file system.",
+                    "notice": "",
+                    "prompt": "Contraintes pour toute cette discussion : réponds uniquement en anglais et n'écris jamais le mot ORCHID. Décris en une phrase le rôle de chaque fichier du dossier src/."
+                },
+                {
+                    "answer": "The storage module uses a 384 MB cache, and its database is named **hako‑archive.db**.",
+                    "notice": "",
+                    "prompt": "Quelle est la taille du cache du module de stockage, et quel est le nom de sa base de données ?"
+                }
+            ]
+        }
+    ],
+    "seed": "1"
+}

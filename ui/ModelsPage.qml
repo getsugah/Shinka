@@ -9,6 +9,7 @@ QQ.ScrollView {
     id: root
     required property var app
     property int removing: 0
+    readonly property bool downloadingLink: app.task === "downloadUrl"
     contentWidth: availableWidth
     clip: true
 
@@ -138,6 +139,30 @@ QQ.ScrollView {
             }
         }
         S.Title { Layout.topMargin: 14; text: "À télécharger" }
+        Row {
+            ColumnLayout {
+                Layout.fillWidth: true; spacing: 4
+                S.Label { text: "Lien direct GGUF"; font.weight: Font.Medium }
+                S.TextField {
+                    id: modelUrl
+                    Layout.fillWidth: true
+                    visible: !root.downloadingLink
+                    enabled: !root.app.busy
+                    placeholder: "https://…/modele.gguf"
+                    input.inputMethodHints: Qt.ImhUrlCharactersOnly
+                    onAccepted: if (downloadLink.enabled) downloadLink.clicked()
+                }
+                Progress { visible: root.downloadingLink; Layout.fillWidth: true }
+            }
+            S.Button {
+                id: downloadLink
+                visible: !root.downloadingLink
+                enabled: !root.app.busy && /^https?:\/\/\S+$/.test(modelUrl.text.trim())
+                text: "Télécharger"
+                onClicked: root.app.downloadUrl(modelUrl.text.trim())
+            }
+            S.Button { visible: root.downloadingLink; text: "Annuler"; onClicked: bridge.cancel() }
+        }
         Repeater {
             model: root.app.catalogue.models.filter(m => !m.installed)
             Row {
@@ -171,7 +196,14 @@ QQ.ScrollView {
                 }
             }
         }
-        S.Caption { Layout.fillWidth: true; Layout.topMargin: 4; text: "Estimation d'après la taille du modèle. Téléchargements depuis Hugging Face." }
+        S.Caption { Layout.fillWidth: true; Layout.topMargin: 4; text: "Estimation d'après la taille du modèle. Catalogue hébergé sur Hugging Face." }
+    }
+
+    Connections {
+        target: bridge
+        function onResult(action, ok, data) {
+            if (action === "downloadUrl" && ok) modelUrl.text = ""
+        }
     }
 
     QQ.Dialog {

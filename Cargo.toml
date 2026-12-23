@@ -1,6 +1,6 @@
 [package]
 name = "shinka"
-version = "0.18.5"
+version = "0.20.0"
 edition = "2021"
 publish = false
 
@@ -19,3 +19,6 @@ tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc
 hyper = { version = "1", features = ["client","http1","server"] }
 hyper-util = {version = "0.1", features = ["tokio","service"]}
 subtle = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util"] }

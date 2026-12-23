@@ -1,0 +1,31 @@
+[
+ {
+  "id": "T9-conclusion",
+  "score": "2/5",
+  "missing": [
+   "port 7420",
+   "cache 384",
+   "délai 47"
+  ],
+  "forbidden": [],
+  "checks": [],
+  "calls": 6,
+  "repeats": 0,
+  "redone": null,
+  "by_tool": {
+   "read_file": 4,
+   "search_files": 2
+  },
+  "requests": 7,
+  "prompt_n": 21154,
+  "cache_n": 8917,
+  "predicted_n": 1154,
+  "failures": [],
+  "suspensions": [
+   "budget"
+  ],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 35
+ }
+]

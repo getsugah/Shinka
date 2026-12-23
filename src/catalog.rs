@@ -223,9 +223,20 @@ fn report(progress: bool, stage: &str, done: u64, total: u64) {
         eprintln!("{}", json!({"stage":stage,"received":done,"bytes":total}));
     }
 }
-fn fetch(url: &str, part: &Path, stop: &AtomicBool, mut tick: impl FnMut()) -> Result<()> {
+fn fetch(
+    url: &str,
+    part: &Path,
+    stop: &AtomicBool,
+    direct_limit: Option<u64>,
+    mut tick: impl FnMut(),
+) -> Result<()> {
     let mut cmd = Command::new("curl");
     // -q: ignore the personal curl configuration.
+    let protocols = if direct_limit.is_some() {
+        "=http,https"
+    } else {
+        "=https"
+    };
     cmd.args([
         "-q",
         "--fail",
@@ -233,9 +244,9 @@ fn fetch(url: &str, part: &Path, stop: &AtomicBool, mut tick: impl FnMut()) -> R
         "--show-error",
         "--location",
         "--proto",
-        "=https",
+        protocols,
         "--proto-redir",
-        "=https",
+        protocols,
         "--connect-timeout",
         "20",
         "--speed-limit",
@@ -244,16 +255,20 @@ fn fetch(url: &str, part: &Path, stop: &AtomicBool, mut tick: impl FnMut()) -> R
         "60",
         "--retry",
         "5",
-        "--continue-at",
-        "-",
-        "--output",
-    ])
-    .arg(part)
-    .arg(url)
-    .stdin(Stdio::null())
-    .stdout(Stdio::null())
-    .stderr(Stdio::piped())
-    .process_group(0);
+    ]);
+    if let Some(limit) = direct_limit {
+        cmd.args(["--globoff", "--disallow-username-in-url", "--max-filesize"])
+            .arg(limit.to_string());
+    } else {
+        cmd.args(["--continue-at", "-"]);
+    }
+    cmd.arg("--output")
+        .arg(part)
+        .args(["--", url])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .process_group(0);
     unsafe {
         cmd.pre_exec(|| {
             if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) != 0 {
@@ -274,6 +289,14 @@ fn fetch(url: &str, part: &Path, stop: &AtomicBool, mut tick: impl FnMut()) -> R
     }
     let out = child.wait_with_output()?;
     if !out.status.success() {
+        if direct_limit.is_some() {
+            return Err(match out.status.code() {
+                Some(22) => "le serveur a refusé le téléchargement (erreur HTTP)".into(),
+                Some(63) => "espace disque insuffisant pour le fichier".into(),
+                Some(code) => format!("téléchargement interrompu (curl {code})").into(),
+                None => "téléchargement interrompu".into(),
+            });
+        }
         return Err(format!(
             "téléchargement interrompu : {}",
             String::from_utf8_lossy(&out.stderr).trim()
@@ -282,6 +305,75 @@ fn fetch(url: &str, part: &Path, stop: &AtomicBool, mut tick: impl FnMut()) -> R
     }
     Ok(())
 }
+
+fn cancellation() -> Result<Arc<AtomicBool>> {
+    let stop = Arc::new(AtomicBool::new(false));
+    for signal in [libc::SIGINT, libc::SIGTERM] {
+        signal_hook::flag::register(signal, stop.clone())?;
+    }
+    Ok(stop)
+}
+
+pub fn download_url(url: &str, progress: bool) -> Result<Value> {
+    let address = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+        .ok_or("un lien HTTP ou HTTPS est requis")?;
+    let address = address.split(['?', '#']).next().unwrap_or_default();
+    let (host, path) = address.split_once('/').unwrap_or((address, ""));
+    if host.is_empty()
+        || host.contains('@')
+        || url.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return Err("lien HTTP ou HTTPS invalide".into());
+    }
+    let name = path.rsplit('/').next().unwrap_or_default();
+    let mut name: String = name
+        .chars()
+        .take(180)
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    name = name.trim_start_matches('.').to_owned();
+    if name.is_empty() {
+        name = "modele.gguf".into();
+    } else if !name.to_ascii_lowercase().ends_with(".gguf") {
+        name.push_str(".gguf");
+    }
+
+    let db = Store::open()?;
+    let root = Store::dir()?.join("models");
+    fs::create_dir_all(&root)?;
+    let limit = free_space(&root)?.saturating_sub(GIB);
+    if limit == 0 {
+        return Err("espace disque insuffisant".into());
+    }
+    let dir = tempfile::Builder::new().prefix("lien-").tempdir_in(root)?;
+    let path = dir.path().join(name);
+    let part = partial(&path);
+    let stop = cancellation()?;
+    fetch(url, &part, &stop, Some(limit), || {
+        report(progress, "download", size(&part), 0);
+    })?;
+    let bytes = size(&part);
+    report(progress, "download", bytes, 0);
+    report(progress, "verify", bytes, bytes);
+    fs::rename(&part, &path)?;
+    let info = model::inspect(&path, true)
+        .map_err(|e| format!("un fichier GGUF complet est requis : {e}"))?;
+    if stop.load(Ordering::Relaxed) {
+        return Err("annulation".into());
+    }
+    let registered = db.register(&info)?;
+    let _installed = dir.keep();
+    Ok(registered)
+}
+
 pub fn download(engine: &Llama, id: &str, progress: bool) -> Result<Value> {
     let list = entries()?;
     let entry = list
@@ -307,10 +399,7 @@ fn install(v: &Variant, base: &str, progress: bool) -> Result<Value> {
     let lock = fs::File::create(dir.join(".lock"))?;
     lock.try_lock()
         .map_err(|_| "téléchargement déjà en cours")?;
-    let stop = Arc::new(AtomicBool::new(false));
-    for signal in [libc::SIGINT, libc::SIGTERM] {
-        signal_hook::flag::register(signal, stop.clone())?;
-    }
+    let stop = cancellation()?;
     for f in &v.files {
         let path = v.target(&dir, f)?;
         if size(&path) == f.bytes {
@@ -321,7 +410,7 @@ fn install(v: &Variant, base: &str, progress: bool) -> Result<Value> {
             fs::remove_file(&part)?;
         }
         if size(&part) < f.bytes {
-            fetch(&format!("{base}/{}", f.path), &part, &stop, || {
+            fetch(&format!("{base}/{}", f.path), &part, &stop, None, || {
                 report(progress, "download", v.received(&dir).unwrap_or(0), v.bytes)
             })?;
         }

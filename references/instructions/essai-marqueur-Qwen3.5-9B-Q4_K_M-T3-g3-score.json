@@ -1,0 +1,25 @@
+[
+ {
+  "id": "T3-pages",
+  "score": "6/6",
+  "missing": [],
+  "forbidden": [],
+  "checks": [],
+  "calls": 5,
+  "repeats": 0,
+  "redone": null,
+  "by_tool": {
+   "read_file": 4,
+   "search_files": 1
+  },
+  "requests": 6,
+  "prompt_n": 15295,
+  "cache_n": 7396,
+  "predicted_n": 1261,
+  "failures": [],
+  "suspensions": [],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 42
+ }
+]

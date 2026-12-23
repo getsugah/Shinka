@@ -1,6 +1,6 @@
 # Shinka — 進化
 
-Version 0.18.5 expérimentale. Catalogue de modèles, réglage automatique, discussion, mémoire personnelle avec Yume, CLI, serveur de texte, interface Qt 6 avec Sora UI et accès web local.
+Version 0.20.0 expérimentale. Catalogue de modèles, réglage automatique, discussion, mémoire personnelle avec Yume, CLI, serveur de texte, interface Qt 6 avec Sora UI et accès web local.
 
 ## Budget d’outils par discussion
 
@@ -48,13 +48,13 @@ Après une interruption, rouvrir Yume et cliquer sur **Reprendre**. Le dernier l
 
 Sur une machine Debian 13 amd64 déjà configurée avec le dépôt signé de Sora, utiliser `sudo apt update` puis `sudo apt install shinka`. Lancer Shinka depuis le menu ou avec `shinka-ui` sans sudo. Pour un serveur sans interface graphique, installer uniquement `shinka-server`. Le moteur llama.cpp b13530 CPU et Vulkan est inclus. Prévoir un pilote Vulkan fonctionnel pour utiliser le GPU.
 
-Page Modèles : télécharger un modèle proposé ou ajouter n’importe quel fichier GGUF, choisir Régler, puis Discuter. L’indication affichée est une estimation d’après la taille :
+Dans Modèles, choisissez un modèle du catalogue, collez un lien direct HTTP(S) vers un GGUF complet ou ajoutez un fichier local. Choisissez ensuite Régler, puis Discuter. L’indication affichée est une estimation d’après la taille :
 
 - Idéal : tient dans la carte graphique (mémoire totale moins 1 Gio, puis 10 % de marge) ;
 - Utilisable, plus lent : déborde dans la mémoire du PC, ou aucune carte graphique ;
 - Trop gros : téléchargement du catalogue désactivé. Un fichier ajouté peut toujours être essayé.
 
-Les téléchargements vont dans ~/.local/share/shinka/models, sont vérifiés par SHA-256 et reprennent après une coupure. Les fichiers ajoutés restent à leur emplacement et ne sont jamais supprimés par Shinka. Les discussions sont enregistrées dans ~/.local/share/shinka/discussions (un fichier JSON par discussion, non chiffré, lisible par son seul propriétaire). Texte uniquement.
+Les téléchargements vont dans ~/.local/share/shinka/models. Ceux du catalogue vérifient l’empreinte SHA-256 attendue et reprennent après une coupure. Pour un lien direct, Shinka vérifie la structure GGUF et calcule une empreinte locale. Le transfert redémarre du début après une interruption. Les GGUF en plusieurs parties peuvent être ajoutés depuis des fichiers locaux. Les fichiers ajoutés restent à leur emplacement et ne sont jamais supprimés par Shinka. Les discussions sont enregistrées dans ~/.local/share/shinka/discussions (un fichier JSON par discussion, non chiffré, lisible par son seul propriétaire). Texte uniquement.
 
 Sous la discussion, un dossier peut être ouvert au modèle : Lecture, Sur accord (chaque modification est montrée avant d’être écrite) ou Écriture libre. Fichiers texte de 1 Mo au maximum ; PDF, images et documents Word ne sont pas lus, les fichiers cachés sont exclus. L’ancienne version d’un fichier modifié est gardée dans ~/.local/share/shinka/sauvegardes, sans nettoyage automatique. À la réouverture d’une discussion, Écriture libre redevient Sur accord.
 
@@ -67,6 +67,7 @@ Le moteur doit connaître l’architecture du modèle : un modèle plus récent 
 ```sh
 shinka models catalog
 shinka models download gemma-4-12b
+shinka models download-url 'https://exemple.net/modele.gguf' --progress
 shinka models list
 shinka models remove 1
 shinka models import /chemin/modele.gguf
@@ -95,7 +96,7 @@ target/release/shinka generate --model /chemin/modele.gguf --device cpu --prompt
 
 Les deux dernières commandes demandent llama-completion dans le PATH ou --engine /chemin/llama-completion. Pour Vulkan, remplacer cpu par l’identifiant exact donné par engine. Sortie JSON. Voir TESTING.md pour le moteur déjà disponible sur Kaji.
 
-Utiliser uniquement des moteurs et fichiers locaux de confiance. Le prompt est visible dans les arguments du processus. Hors optimisation, generate et benchmark demandent jusqu’à 99 couches sur GPU. Pour les gros modèles, préférer optimize. Se limiter aux petits modèles adaptés à la mémoire disponible. Aucun service ni téléchargement automatique : le réseau sert uniquement à `models download`, à la demande.
+Utiliser uniquement des moteurs, des liens et des fichiers de confiance. Le prompt est visible dans les arguments du processus. Hors optimisation, generate et benchmark demandent jusqu’à 99 couches sur GPU. Pour les gros modèles, préférer optimize. Se limiter aux petits modèles adaptés à la mémoire disponible. Les commandes `models download` et `models download-url` téléchargent uniquement à la demande.
 
 Actualiser le catalogue : `./catalogue/generer.py`, relire la différence, puis essayer au moins un nouveau modèle.
 

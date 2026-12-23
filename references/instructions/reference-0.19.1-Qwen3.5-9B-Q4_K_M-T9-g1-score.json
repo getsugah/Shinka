@@ -1,0 +1,32 @@
+[
+ {
+  "id": "T9-conclusion",
+  "score": "1/5",
+  "missing": [
+   "port 7420",
+   "délai 47",
+   "période 900",
+   "titre Hako Atelier"
+  ],
+  "forbidden": [],
+  "checks": [],
+  "calls": 6,
+  "repeats": 0,
+  "redone": null,
+  "by_tool": {
+   "list_files": 1,
+   "search_files": 5
+  },
+  "requests": 3,
+  "prompt_n": 1003,
+  "cache_n": 731,
+  "predicted_n": 2736,
+  "failures": [],
+  "suspensions": [
+   "budget"
+  ],
+  "refusals": 0,
+  "compacted": false,
+  "seconds": 51
+ }
+]

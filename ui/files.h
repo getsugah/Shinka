@@ -419,9 +419,11 @@ public:
     if (level == None)
       return list;
     const auto path = arg("string", "Chemin relatif au dossier, par exemple notes/courses.txt");
-    list << tool("list_files", "Lister le contenu d'un dossier.", {{"path", arg("string", "Chemin relatif, « . » pour le dossier entier")}}, {"path"})
-         << tool("read_file", "Lire un fichier texte. Chaque ligne commence par son numéro suivi d'une tabulation.", {{"path", path}, {"start_line", arg("integer", "Première ligne à lire, 1 par défaut")}}, {"path"})
-         << tool("search_files", "Chercher un mot ou une expression exacte dans les noms et le contenu des fichiers.", {{"text", arg("string", "Texte à chercher")}}, {"text"});
+    list << tool("list_files", "Lister le contenu d'un dossier, sur un seul niveau. Pour trouver un fichier ou un mot, search_files est plus direct.", {{"path", arg("string", "Chemin relatif, « . » pour le dossier entier")}}, {"path"})
+         << tool("read_file", "Lire un fichier texte. Chaque ligne commence par son numéro suivi d'une tabulation. "
+                                      "Un long fichier est renvoyé par parties ; la fin du résultat indique alors le start_line de la partie suivante.", {{"path", path}, {"start_line", arg("integer", "Première ligne à lire, 1 par défaut")}}, {"path"})
+         << tool("search_files", "Chercher un mot ou une expression exacte, sans tenir compte de la casse, dans les noms et le contenu des fichiers. "
+                                         "Donne le fichier et le numéro de ligne de chaque occurrence.", {{"text", arg("string", "Texte à chercher")}}, {"text"});
     if (level >= Ask)
       list << tool("write_file", "Créer un fichier texte ou remplacer tout son contenu.", {{"path", path}, {"content", arg("string", "Contenu complet du fichier")}}, {"path", "content"})
            << tool("replace_text", "Remplacer un passage d'un fichier existant, à préférer pour une petite modification. Lire le fichier avant.",

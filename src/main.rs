@@ -103,6 +103,13 @@ enum Models {
         #[arg(long)]
         progress: bool,
     },
+    /// Télécharger et installer un fichier GGUF depuis un lien direct HTTP(S)
+    DownloadUrl {
+        url: String,
+        /// Émettre l’avancement en JSON sur stderr
+        #[arg(long)]
+        progress: bool,
+    },
     /// Retirer de la liste, avec les fichiers si Shinka les a téléchargés
     Remove {
         id: i64,
@@ -135,6 +142,7 @@ fn run(cli: Cli) -> Result<Value> {
             Models::List => catalog::registered(&llama),
             Models::Catalog => catalog::list(&llama),
             Models::Download { id, progress } => catalog::download(&llama, &id, progress),
+            Models::DownloadUrl { url, progress } => catalog::download_url(&url, progress),
             Models::Remove { id } => catalog::remove(id),
             Models::Import { model } => {
                 storage::Store::open()?.register(&model::inspect(&model, true)?)
